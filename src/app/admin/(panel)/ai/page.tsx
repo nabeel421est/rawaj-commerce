@@ -16,7 +16,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   ]);
   return (
     <div className="space-y-6">
-      <PageHeader title="وكيل الذكاء الاصطناعي للتجارة" desc={aiEnabled() ? "يعمل على بيانات حقيقية من الموردين المتصلين فقط. كل اقتراح يمكن اعتماده أو رفضه." : "⚠️ OPENAI_API_KEY غير مضبوط: يعمل البحث بترتيب حسابي بسيط (الهامش × التقييم)، وتتعطل الكتابة والترجمة والحملات."} />
+      <PageHeader icon="ai" title="وكيل الذكاء الاصطناعي للتجارة" desc={aiEnabled() ? "يعمل على بيانات حقيقية من الموردين المتصلين فقط. كل اقتراح يمكن اعتماده أو رفضه." : "⚠️ OPENAI_API_KEY غير مضبوط: يعمل البحث بترتيب حسابي بسيط (الهامش × التقييم)، وتتعطل الكتابة والترجمة والحملات."} />
       <div className="grid gap-6 xl:grid-cols-3">
         <Panel title="تشغيل المهام" className="xl:col-span-2">
           <div className="space-y-4">

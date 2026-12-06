@@ -7,29 +7,31 @@ import { ThemeToggle } from "@/components/client/ThemeToggle";
 import { LogoutButton } from "@/components/client/AccountTools";
 import { getSetting } from "@/lib/settings";
 import { NavLinks } from "@/components/admin/NavLinks";
+import type { IconName } from "@/components/admin/icons";
+import { Bell, KeyRound, ExternalLink } from "lucide-react";
 
-const NAV: [string, string, string, Permission][] = [
-  ["/admin", "📊", "لوحة المعلومات", "dashboard.view"],
-  ["/admin/products", "📦", "المنتجات", "products.manage"],
-  ["/admin/import", "⬇️", "استيراد المنتجات", "import.run"],
-  ["/admin/suppliers", "🏭", "الموردون والتكاملات", "suppliers.manage"],
-  ["/admin/sync", "🔄", "المزامنة والسجلات", "suppliers.manage"],
-  ["/admin/orders", "🧾", "الطلبات والمرتجعات", "orders.manage"],
-  ["/admin/affiliate", "🔗", "العمولات والنقرات", "affiliate.manage"],
-  ["/admin/ai", "🤖", "وكيل الذكاء الاصطناعي", "ai.run"],
-  ["/admin/marketing", "📣", "التسويق والحملات", "marketing.manage"],
-  ["/admin/reviews", "⭐", "المراجعات", "products.manage"],
-  ["/admin/reports", "📑", "التقارير والتصدير", "reports.export"],
-  ["/admin/settings", "⚙️", "الإعدادات", "settings.manage"],
-  ["/admin/legal", "⚖️", "السياسات القانونية", "settings.manage"],
-  ["/admin/users", "👥", "المستخدمون والصلاحيات", "users.manage"],
-  ["/admin/audit", "🛡️", "سجل العمليات", "audit.view"],
+const NAV: [string, IconName, string, Permission][] = [
+  ["/admin", "dashboard", "لوحة المعلومات", "dashboard.view"],
+  ["/admin/products", "products", "المنتجات", "products.manage"],
+  ["/admin/import", "import", "استيراد المنتجات", "import.run"],
+  ["/admin/suppliers", "suppliers", "الموردون والتكاملات", "suppliers.manage"],
+  ["/admin/sync", "sync", "المزامنة والسجلات", "suppliers.manage"],
+  ["/admin/orders", "orders", "الطلبات والمرتجعات", "orders.manage"],
+  ["/admin/affiliate", "affiliate", "العمولات والنقرات", "affiliate.manage"],
+  ["/admin/ai", "ai", "وكيل الذكاء الاصطناعي", "ai.run"],
+  ["/admin/marketing", "marketing", "التسويق والحملات", "marketing.manage"],
+  ["/admin/reviews", "reviews", "المراجعات", "products.manage"],
+  ["/admin/reports", "reports", "التقارير والتصدير", "reports.export"],
+  ["/admin/settings", "settings", "الإعدادات", "settings.manage"],
+  ["/admin/legal", "legal", "السياسات القانونية", "settings.manage"],
+  ["/admin/users", "users", "المستخدمون والصلاحيات", "users.manage"],
+  ["/admin/audit", "audit", "سجل العمليات", "audit.view"],
 ];
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const u = await adminGuard();
   const [unread, demo, name] = await Promise.all([db.notification.count({ where: { isRead: false } }), getSetting("store.demoMode"), getSetting("store.name")]);
-  const items = NAV.filter((n) => can(u.role, n[3])).map(([href, icon, label]) => [href, icon, label] as [string, string, string]);
+  const items = NAV.filter((n) => can(u.role, n[3])).map(([href, icon, label]) => [href, icon, label] as [string, IconName, string]);
   return (
     <div className="admin-bg flex min-h-screen overflow-x-clip">
       <aside className="admin-side sticky top-0 hidden h-screen w-[17rem] shrink-0 flex-col lg:flex">
@@ -48,14 +50,14 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       <div className="min-w-0 flex-1">
         <header className="admin-header sticky top-0 z-20 flex h-16 items-center gap-3 px-4 sm:px-6">
           <details className="relative lg:hidden"><summary className="btn-ghost btn-sm cursor-pointer list-none">☰</summary>
-            <nav className="admin-side absolute start-0 top-12 z-30 w-72 space-y-1 rounded-2xl p-2 text-sm shadow-2xl"><NavLinks items={items} compact /></nav></details>
+            <nav className="admin-side absolute start-0 top-12 z-30 max-h-[75vh] w-72 space-y-1 overflow-y-auto rounded-2xl p-2 text-sm shadow-2xl"><NavLinks items={items} compact /></nav></details>
           {demo && <span className="badge hidden sm:inline-flex bg-gradient-to-l from-amber-100 to-orange-100 text-amber-800 ring-1 ring-amber-200">الوضع التجريبي مفعّل</span>}
           {!u.totpEnabled && <Link href="/ar/account" className="badge bg-gradient-to-l from-rose-100 to-red-100 text-red-700 ring-1 ring-red-200" title="فعّل المصادقة الثنائية لحسابك">⚠️ <span className="hidden sm:inline">فعّل المصادقة الثنائية لحسابك</span><span className="sm:hidden">2FA</span></Link>}
           <div className="ms-auto flex items-center gap-1.5 sm:gap-2">
-            <Link href="/admin#notifications" className="relative grid h-10 w-10 place-items-center rounded-xl transition hover:bg-white/70 dark:hover:bg-white/5">🔔{unread > 0 && <span className="absolute -top-0.5 end-0 rounded-full bg-gradient-to-br from-rose-500 to-red-600 px-1.5 text-[10px] font-bold text-white shadow">{unread}</span>}</Link>
+            <Link href="/admin#notifications" className="relative grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-amber-400 to-pink-500 text-white shadow-md shadow-pink-500/30 transition hover:brightness-110"><Bell className="h-[18px] w-[18px]" />{unread > 0 && <span className="absolute -top-0.5 end-0 rounded-full bg-white px-1.5 text-red-600 ring-2 ring-pink-500 text-[10px] font-bold shadow">{unread}</span>}</Link>
             <ThemeToggle label="الوضع الليلي" />
-            <Link href="/ar/account" className="btn-ghost btn-sm" title="كلمة المرور والتحقق الثنائي">🔑<span className="hidden sm:inline"> حسابي</span></Link>
-            <Link href="/ar" target="_blank" className="btn-ghost btn-sm" title="عرض المتجر">↗<span className="hidden sm:inline"> عرض المتجر</span></Link>
+            <Link href="/ar/account" className="btn-ghost btn-sm" title="كلمة المرور والتحقق الثنائي"><KeyRound className="h-4 w-4 text-violet-500" /><span className="hidden sm:inline"> حسابي</span></Link>
+            <Link href="/ar" target="_blank" className="btn-ghost btn-sm" title="عرض المتجر"><ExternalLink className="h-4 w-4 text-sky-500" /><span className="hidden sm:inline"> عرض المتجر</span></Link>
             <LogoutButton label="خروج" to="/admin/login" />
           </div>
         </header>

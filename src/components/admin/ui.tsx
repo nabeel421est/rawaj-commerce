@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui";
-export function PageHeader({ title, desc, actions }: { title: string; desc?: ReactNode; actions?: ReactNode }) {
-  return <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><h1 className="admin-title text-2xl font-extrabold tracking-tight sm:text-3xl">{title}</h1>{desc && <p className="mt-1 text-sm text-ink-500">{desc}</p>}</div>{actions && <div className="flex flex-wrap gap-2">{actions}</div>}</div>;
+import { IconTile, type IconName } from "./icons";
+export function PageHeader({ title, desc, actions, icon }: { title: string; desc?: ReactNode; actions?: ReactNode; icon?: IconName }) {
+  return <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div className="flex items-center gap-3">{icon && <IconTile name={icon} size="lg" className="shadow-lg shadow-fuchsia-500/20" />}<div><h1 className="admin-title text-2xl font-extrabold tracking-tight sm:text-3xl">{title}</h1>{desc && <p className="mt-1 text-sm text-ink-500">{desc}</p>}</div></div>{actions && <div className="flex flex-wrap gap-2">{actions}</div>}</div>;
 }
 export function Panel({ title, children, actions, className = "", icon, accent, desc, id }: { title?: string; children: ReactNode; actions?: ReactNode; className?: string; icon?: ReactNode; accent?: number; desc?: ReactNode; id?: string }) {
   if (icon != null || accent != null) {

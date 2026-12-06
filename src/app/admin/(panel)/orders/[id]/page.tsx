@@ -14,7 +14,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const refunded = o.payments.filter((p) => p.status === "refunded").reduce((s, p) => s - Number(p.amount), 0);
   return (
     <div className="space-y-6">
-      <PageHeader title={`الطلب ${o.number}`} desc={<span className="flex items-center gap-2"><StatusBadge s={o.status} /> {dt(o.createdAt)} · {o.email}</span>} actions={<>
+      <PageHeader icon="orders" title={`الطلب ${o.number}`} desc={<span className="flex items-center gap-2"><StatusBadge s={o.status} /> {dt(o.createdAt)} · {o.email}</span>} actions={<>
         {["PAID", "PROCESSING"].includes(o.status) && <ActionButton url={`/api/v1/admin/orders/${o.id}/forward`} label="📤 إرسال/إعادة إرسال للمورد" className="btn-dark" />}
         {o.status !== "CANCELLED" && <ActionButton url={`/api/v1/admin/orders/${o.id}`} method="PATCH" body={{ status: "CANCELLED", message: "تم إلغاء الطلب" }} label="إلغاء الطلب" className="btn-ghost" confirm="إلغاء الطلب؟ (لا يسترد المبلغ تلقائياً)" />}
       </>} />

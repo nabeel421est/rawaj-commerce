@@ -9,7 +9,7 @@ export default async function Page() {
   await adminGuard("products.manage");
   const rows = await db.review.findMany({ orderBy: [{ isApproved: "asc" }, { createdAt: "desc" }], take: 100, include: { product: { select: { id: true, titleAr: true, titleEn: true } } } });
   return (
-    <div><PageHeader title="المراجعات" desc="تظهر المراجعات للعملاء بعد الموافقة فقط." />
+    <div><PageHeader icon="reviews" title="المراجعات" desc="تظهر المراجعات للعملاء بعد الموافقة فقط." />
       <div className="card divide-y divide-ink-100 dark:divide-ink-800">{rows.map((r) => (
         <div key={r.id} className="flex flex-wrap items-start justify-between gap-3 p-4 text-sm">
           <div><div className="flex items-center gap-2"><b>{r.authorName}</b><Stars value={r.rating} />{r.isVerified && <span className="badge bg-emerald-100 text-emerald-800">مشتري موثق</span>}{!r.isApproved && <span className="badge bg-amber-100 text-amber-800">بانتظار الموافقة</span>}</div>

@@ -10,7 +10,7 @@ export default async function Page() {
   const [staff, customers] = await Promise.all([db.user.findMany({ where: { role: { not: "CUSTOMER" } }, orderBy: { createdAt: "asc" } }), db.user.count({ where: { role: "CUSTOMER" } })]);
   return (
     <div className="space-y-6">
-      <PageHeader title="المستخدمون والصلاحيات (RBAC)" desc={`${customers} عميل مسجل`} />
+      <PageHeader icon="users" title="المستخدمون والصلاحيات (RBAC)" desc={`${customers} عميل مسجل`} />
       <Panel title="فريق الإدارة">
         <div className="overflow-x-auto"><table className="table"><thead><tr><th>المستخدم</th><th>الدور</th><th>2FA</th><th>آخر دخول</th><th>الحالة</th><th /></tr></thead><tbody>
           {staff.map((u) => <tr key={u.id}><td>{u.name}<div className="text-xs text-ink-400">{u.email}</div></td>

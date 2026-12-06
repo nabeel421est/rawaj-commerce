@@ -10,7 +10,7 @@ export default async function Page() {
   const rows = await db.supplier.findMany({ orderBy: { name: "asc" }, include: { _count: { select: { offers: true } } } });
   return (
     <div className="space-y-6">
-      <PageHeader title="الموردون والتكاملات" desc="كل مورد يُربط بواجهة API الرسمية أو ملف منتجات من شبكة العمولة. لا يُعتبر المورد متصلاً إلا بعد نجاح اختبار الاتصال." />
+      <PageHeader icon="suppliers" title="الموردون والتكاملات" desc="كل مورد يُربط بواجهة API الرسمية أو ملف منتجات من شبكة العمولة. لا يُعتبر المورد متصلاً إلا بعد نجاح اختبار الاتصال." />
       <div className="card overflow-x-auto"><table className="table">
         <thead><tr><th>المورد</th><th>التكامل</th><th>النموذج</th><th>الحالة</th><th>مفعّل</th><th>المنتجات</th><th>آخر مزامنة</th><th /></tr></thead>
         <tbody>{rows.map((s) => (

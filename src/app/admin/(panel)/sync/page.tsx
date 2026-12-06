@@ -17,7 +17,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   const q = getQueue(); const counts = q ? await q.getJobCounts("waiting", "active", "failed", "delayed").catch(() => null) : null;
   return (
     <div className="space-y-6">
-      <PageHeader title="المزامنة والسجلات" desc={counts ? `العامل الخلفي: ${counts.active} نشط · ${counts.waiting} بالانتظار · ${counts.failed} فشل` : "⚠️ Redis غير مهيأ — المهام تعمل مباشرة عند الطلب فقط. شغّل العامل (worker) للمزامنة التلقائية."}
+      <PageHeader icon="sync" title="المزامنة والسجلات" desc={counts ? `العامل الخلفي: ${counts.active} نشط · ${counts.waiting} بالانتظار · ${counts.failed} فشل` : "⚠️ Redis غير مهيأ — المهام تعمل مباشرة عند الطلب فقط. شغّل العامل (worker) للمزامنة التلقائية."}
         actions={<>
           <ActionButton url="/api/v1/admin/jobs" body={{ job: "sync.all" }} label="مزامنة المستحق الآن" className="btn-dark" />
           <ActionButton url="/api/v1/admin/jobs" body={{ job: "links.check" }} label="فحص الروابط المعطلة" />

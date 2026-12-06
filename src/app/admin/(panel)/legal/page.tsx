@@ -10,7 +10,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   const page = await db.legalPage.findUnique({ where: { slug_locale: { slug, locale } } });
   return (
     <div className="space-y-4">
-      <PageHeader title="السياسات القانونية" desc="نماذج أولية مبنية على متطلبات التجارة الإلكترونية وحماية المستهلك في البحرين والخليج — يجب مراجعتها من مستشار قانوني قبل الإطلاق. المتغيرات المتاحة: {{storeName}} {{legalName}} {{cr}} {{vat}} {{address}} {{email}} {{phone}} {{whatsapp}}" />
+      <PageHeader icon="legal" title="السياسات القانونية" desc="نماذج أولية مبنية على متطلبات التجارة الإلكترونية وحماية المستهلك في البحرين والخليج — يجب مراجعتها من مستشار قانوني قبل الإطلاق. المتغيرات المتاحة: {{storeName}} {{legalName}} {{cr}} {{vat}} {{address}} {{email}} {{phone}} {{whatsapp}}" />
       <div className="flex flex-wrap gap-2">{SLUGS.map(([s, l]) => <a key={s} href={`?slug=${s}&locale=${locale}`} className={s === slug ? "btn-dark btn-sm" : "btn-ghost btn-sm"}>{l}</a>)}<span className="mx-2" />{["ar", "en"].map((l) => <a key={l} href={`?slug=${slug}&locale=${l}`} className={l === locale ? "btn-dark btn-sm" : "btn-ghost btn-sm"}>{l}</a>)}</div>
       <Panel><JsonForm key={`${slug}-${locale}`} url="/api/v1/admin/legal" method="PUT" initial={{ title: page?.title || "", content: page?.content || "" }} wrapId="legal" wrapCtx={{ slug, locale }}
         fields={[{ name: "title", label: "العنوان", required: true, full: true, dir: locale === "ar" ? "rtl" : "ltr" }, { name: "content", label: "المحتوى (HTML)", type: "textarea", dir: locale === "ar" ? "rtl" : "ltr" }]} />

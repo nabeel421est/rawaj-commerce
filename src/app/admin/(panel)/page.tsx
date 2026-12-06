@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { Stat } from "@/components/ui";
 import { PageHeader, Panel, usd, dt } from "@/components/admin/ui";
 import { ActionButton } from "@/components/admin/Actions";
+import { Icon } from "@/components/admin/icons";
 export const dynamic = "force-dynamic";
 
 function Bars({ data }: { data: { date: string; sales: number; clicks: number }[] }) {
@@ -35,25 +36,25 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   return (
     <div className="space-y-6">
       {sp.denied && <div className="rounded-xl bg-red-50 p-3 text-sm text-red-700">ليست لديك صلاحية للوصول إلى تلك الصفحة.</div>}
-      <PageHeader title="لوحة المعلومات" desc="جميع الأرقام محسوبة من بيانات المتجر الفعلية (بالدولار الأمريكي)."
+      <PageHeader icon="dashboard" title="لوحة المعلومات" desc="جميع الأرقام محسوبة من بيانات المتجر الفعلية (بالدولار الأمريكي)."
         actions={[7, 30, 90, 365].map((d) => <Link key={d} href={`/admin?days=${d}`} className={d === days ? "btn-dark btn-sm" : "btn-ghost btn-sm"}>{d} يوم</Link>)} />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6">
-        <Stat accent={0} icon="💰" solid label="إجمالي المبيعات" value={usd(m.sales)} />
-        <Stat accent={1} icon="🔗" solid label="إجمالي العمولات" value={usd(m.commissions)} hint={`معلقة: ${usd(m.commissionsPending)}`} />
-        <Stat accent={2} icon="📈" solid label="صافي الأرباح" value={usd(m.netProfit)} tone={m.netProfit >= 0 ? "up" : "down"} hint="ربح الطلبات + العمولات المؤكدة − الإعلانات" />
-        <Stat accent={3} icon="🧾" solid label="عدد الطلبات" value={m.orders} />
-        <Stat accent={4} icon="📦" solid label="المنتجات المنشورة" value={m.products} hint={pendingReview ? `${pendingReview} بانتظار المراجعة` : undefined} />
-        <Stat accent={5} icon="🏭" solid label="الموردون النشطون" value={m.suppliers} />
-        <Stat accent={4} icon="👀" label="الزوار" value={m.visitors} />
-        <Stat accent={0} icon="🎯" label="معدل التحويل" value={pct(m.conversionRate)} />
-        <Stat accent={1} icon="🖱️" label="نقرات روابط العمولة" value={m.affiliateClicks} hint={`${pct(m.affiliateCtr)} من الزوار`} />
-        <Stat accent={3} icon="📣" label="تكاليف الحملات" value={usd(m.adSpend)} />
-        <Stat accent={2} icon="💹" label="العائد على الاستثمار ROI" value={m.roi == null ? "—" : pct(m.roi)} tone={m.roi != null && m.roi >= 0 ? "up" : "down"} />
-        <Stat accent={0} icon="⚡" label="العائد على الإنفاق ROAS" value={m.roas == null ? "—" : `${m.roas.toFixed(2)}x`} />
-        <Stat accent={3} icon="↩️" label="الطلبات المرتجعة" value={m.returns} />
-        <Stat accent={1} icon="⏳" label="العمولات المستحقة" value={usd(m.commissionsDue)} />
-        <Stat accent={2} icon="✅" label="العمولات المحصّلة" value={usd(m.commissionsCollected)} />
-        <Stat accent={5} icon="🤖" label="اقتراحات AI" value={pendingAi} hint={<Link href="/admin/ai" className="underline">مراجعة</Link>} />
+        <Stat accent={0} icon={<Icon name="sales" className="h-[18px] w-[18px]" />} solid label="إجمالي المبيعات" value={usd(m.sales)} />
+        <Stat accent={1} icon={<Icon name="commissions" className="h-[18px] w-[18px]" />} solid label="إجمالي العمولات" value={usd(m.commissions)} hint={`معلقة: ${usd(m.commissionsPending)}`} />
+        <Stat accent={2} icon={<Icon name="profit" className="h-[18px] w-[18px]" />} solid label="صافي الأرباح" value={usd(m.netProfit)} tone={m.netProfit >= 0 ? "up" : "down"} hint="ربح الطلبات + العمولات المؤكدة − الإعلانات" />
+        <Stat accent={3} icon={<Icon name="ordersCount" className="h-[18px] w-[18px]" />} solid label="عدد الطلبات" value={m.orders} />
+        <Stat accent={4} icon={<Icon name="published" className="h-[18px] w-[18px]" />} solid label="المنتجات المنشورة" value={m.products} hint={pendingReview ? `${pendingReview} بانتظار المراجعة` : undefined} />
+        <Stat accent={5} icon={<Icon name="activeSuppliers" className="h-[18px] w-[18px]" />} solid label="الموردون النشطون" value={m.suppliers} />
+        <Stat accent={4} icon={<Icon name="visitors" className="h-[18px] w-[18px]" />} label="الزوار" value={m.visitors} />
+        <Stat accent={0} icon={<Icon name="conversion" className="h-[18px] w-[18px]" />} label="معدل التحويل" value={pct(m.conversionRate)} />
+        <Stat accent={1} icon={<Icon name="clicks" className="h-[18px] w-[18px]" />} label="نقرات روابط العمولة" value={m.affiliateClicks} hint={`${pct(m.affiliateCtr)} من الزوار`} />
+        <Stat accent={3} icon={<Icon name="adSpend" className="h-[18px] w-[18px]" />} label="تكاليف الحملات" value={usd(m.adSpend)} />
+        <Stat accent={2} icon={<Icon name="roi" className="h-[18px] w-[18px]" />} label="العائد على الاستثمار ROI" value={m.roi == null ? "—" : pct(m.roi)} tone={m.roi != null && m.roi >= 0 ? "up" : "down"} />
+        <Stat accent={0} icon={<Icon name="roas" className="h-[18px] w-[18px]" />} label="العائد على الإنفاق ROAS" value={m.roas == null ? "—" : `${m.roas.toFixed(2)}x`} />
+        <Stat accent={3} icon={<Icon name="returns" className="h-[18px] w-[18px]" />} label="الطلبات المرتجعة" value={m.returns} />
+        <Stat accent={1} icon={<Icon name="due" className="h-[18px] w-[18px]" />} label="العمولات المستحقة" value={usd(m.commissionsDue)} />
+        <Stat accent={2} icon={<Icon name="collected" className="h-[18px] w-[18px]" />} label="العمولات المحصّلة" value={usd(m.commissionsCollected)} />
+        <Stat accent={5} icon={<Icon name="aiSuggest" className="h-[18px] w-[18px]" />} label="اقتراحات AI" value={pendingAi} hint={<Link href="/admin/ai" className="underline">مراجعة</Link>} />
       </div>
       <Panel title="المبيعات (ذهبي) ونقرات العمولة (بنفسجي) يومياً"><Bars data={series} /></Panel>
       <div className="grid gap-6 xl:grid-cols-3">

@@ -20,7 +20,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   ]);
   return (
     <div>
-      <PageHeader title="الطلبات والمرتجعات" actions={<>
+      <PageHeader icon="orders" title="الطلبات والمرتجعات" actions={<>
         <Link className={sp.manual ? "btn-dark" : "btn-ghost"} href="?manual=1">⚠️ تحتاج تنفيذاً يدوياً ({manual})</Link>
         <Link className={sp.returns ? "btn-dark" : "btn-ghost"} href="?returns=1">↩️ طلبات استرجاع ({returns})</Link></>} />
       <form className="card mb-4 flex flex-wrap gap-2 p-3"><input name="q" defaultValue={sp.q} placeholder="رقم الطلب أو البريد" className="input max-w-xs" /><select name="status" defaultValue={sp.status || ""} className="input max-w-xs">{ST.map((s) => <option key={s} value={s}>{s || "كل الحالات"}</option>)}</select><button className="btn-dark">بحث</button></form>

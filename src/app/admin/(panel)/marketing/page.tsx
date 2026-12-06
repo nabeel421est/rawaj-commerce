@@ -14,7 +14,7 @@ export default async function Page() {
   const base = process.env.APP_URL || "";
   return (
     <div className="space-y-6">
-      <PageHeader title="التسويق والإعلانات" desc="لا يتم إطلاق أي حملة مدفوعة أو زيادة ميزانية إلا بعد موافقة الإدارة. البكسلات تعمل فقط بعد موافقة الزائر على ملفات الارتباط." />
+      <PageHeader icon="marketing" title="التسويق والإعلانات" desc="لا يتم إطلاق أي حملة مدفوعة أو زيادة ميزانية إلا بعد موافقة الإدارة. البكسلات تعمل فقط بعد موافقة الزائر على ملفات الارتباط." />
       <Panel title="الحملات">
         <div className="overflow-x-auto"><table className="table"><thead><tr><th>الحملة</th><th>القناة</th><th>الحالة</th><th>الميزانية اليومية</th><th>المحتوى</th><th /></tr></thead><tbody>
           {campaigns.map((c) => { const cr = (c.creative || {}) as Record<string, string>; return <tr key={c.id}><td className="font-medium">{c.name}{c.aiGenerated && <span className="badge ms-1 bg-violet-100 text-violet-800">AI</span>}<div className="text-xs text-ink-400">{c.objective}</div></td><td>{c.channel}</td><td><StatusBadge s={c.status} /></td><td>{c.budgetDaily ? `${c.budgetDaily} ${c.currency}` : "—"}</td><td className="max-w-sm text-xs"><b>{cr.headlineAr}</b> {cr.textAr}</td>

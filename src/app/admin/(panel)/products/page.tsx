@@ -22,7 +22,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const qs = (o: Record<string, string | number>) => `?${new URLSearchParams(Object.entries({ ...sp, ...o }).map(([k, v]) => [k, String(v)]))}`;
   return (
     <div>
-      <PageHeader title="المنتجات" desc={`${total} منتج`} actions={<Link href="/admin/import" className="btn-primary">+ استيراد منتجات</Link>} />
+      <PageHeader icon="products" title="المنتجات" desc={`${total} منتج`} actions={<Link href="/admin/import" className="btn-primary">+ استيراد منتجات</Link>} />
       <form className="card mb-4 flex flex-wrap gap-2 p-3">
         <input name="q" defaultValue={sp.q} placeholder="بحث بالاسم" className="input max-w-xs" />
         <select name="status" defaultValue={sp.status || ""} className="input max-w-[12rem]">{STATUSES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>

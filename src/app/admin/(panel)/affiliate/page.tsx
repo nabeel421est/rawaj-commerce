@@ -17,7 +17,7 @@ export default async function Page() {
   const base = process.env.APP_URL || "https://your-domain";
   return (
     <div className="space-y-6">
-      <PageHeader title="العمولات وتتبع النقرات" desc="كل نقرة على «اشترِ من المتجر» تمر عبر /go/ وتُسجل بمعرّف فريد (clickId) يُرسل لشبكة العمولة لربط التحويل بالنقرة." />
+      <PageHeader icon="affiliate" title="العمولات وتتبع النقرات" desc="كل نقرة على «اشترِ من المتجر» تمر عبر /go/ وتُسجل بمعرّف فريد (clickId) يُرسل لشبكة العمولة لربط التحويل بالنقرة." />
       <div className="flex flex-wrap gap-2">{totals.map((t) => <span key={t.status + t.currency} className="badge bg-ink-100 px-3 py-1 text-sm dark:bg-ink-800"><StatusBadge s={t.status} /> {Number(t._sum.amount || 0).toFixed(2)} {t.currency}</span>)}</div>
       <div className="grid gap-6 xl:grid-cols-2">
         <Panel title="آخر 30 يوماً حسب المورد"><table className="table"><thead><tr><th>المورد</th><th>النقرات</th><th>التحويلات</th><th>معدل التحويل</th><th>العمولات</th></tr></thead><tbody>

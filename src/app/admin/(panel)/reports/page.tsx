@@ -6,7 +6,7 @@ export default async function Page() {
   await adminGuard("reports.export");
   const to = new Date().toISOString().slice(0, 10), from = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
   return (
-    <div><PageHeader title="التقارير والتصدير" desc="تصدير بصيغة CSV أو Excel أو PDF (من نافذة الطباعة اختر «حفظ كـ PDF»)." />
+    <div><PageHeader icon="reports" title="التقارير والتصدير" desc="تصدير بصيغة CSV أو Excel أو PDF (من نافذة الطباعة اختر «حفظ كـ PDF»)." />
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{REPORT_TYPES.map(([type, label]) => (
         <Panel key={type} title={label}>
           <form className="space-y-3" action="/api/v1/admin/reports" target="_blank">

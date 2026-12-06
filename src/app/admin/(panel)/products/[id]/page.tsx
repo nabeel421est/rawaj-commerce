@@ -18,7 +18,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const pc = await pricingContext();
   return (
     <div className="space-y-6">
-      <PageHeader title={p.titleAr || p.titleEn} desc={<span className="flex items-center gap-2"><StatusBadge s={p.status} /> {p.isDemo && "منتج تجريبي"} · آخر تحديث {dt(p.updatedAt)}</span>}
+      <PageHeader icon="products" title={p.titleAr || p.titleEn} desc={<span className="flex items-center gap-2"><StatusBadge s={p.status} /> {p.isDemo && "منتج تجريبي"} · آخر تحديث {dt(p.updatedAt)}</span>}
         actions={<>
           {p.status === "PUBLISHED" && <Link className="btn-ghost" target="_blank" href={`/ar/p/${p.slug}`}>عرض ↗</Link>}
           {aiEnabled() ? <ActionButton url={`/api/v1/admin/products/${p.id}/rewrite`} label="🤖 إعادة صياغة + ترجمة + SEO" className="btn-ghost" /> : <span className="text-xs text-ink-400">أضف OPENAI_API_KEY لتفعيل الترجمة التلقائية والكتابة بالذكاء الاصطناعي</span>}

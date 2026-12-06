@@ -27,6 +27,7 @@
     "fast-xml-parser": "^5.12.1",
     "ioredis": "^6.1.1",
     "jose": "^6.3.0",
+    "lucide-react": "^1.88.0",
     "next": "^15.5.29",
     "nodemailer": "^10.6.3",
     "openai": "^7.71.0",

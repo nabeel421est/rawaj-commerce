@@ -25,7 +25,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     <div className="space-y-6">
       {sp.oauth_ok && <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">✓ {sp.oauth_ok}</div>}
       {sp.oauth_error && <div className="rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">✗ {sp.oauth_error}</div>}
-      <PageHeader title={s.name} desc={<span className="flex flex-wrap items-center gap-2"><StatusBadge s={s.status} /> {s.statusMessage} · {a.name}</span>} actions={<>
+      <PageHeader icon="suppliers" title={s.name} desc={<span className="flex flex-wrap items-center gap-2"><StatusBadge s={s.status} /> {s.statusMessage} · {a.name}</span>} actions={<>
         <ActionButton url={`/api/v1/admin/suppliers/${s.id}/test`} label="🔌 اختبار الاتصال" className="btn-dark" />
         <ActionButton url={`/api/v1/admin/suppliers/${s.id}/sync`} label="🔄 مزامنة الآن" className="btn-ghost" />
         <ActionButton url={`/api/v1/admin/suppliers/${s.id}`} method="PATCH" body={{ isActive: !s.isActive }} label={s.isActive ? "إيقاف المورد" : "تفعيل المورد"} className={s.isActive ? "btn-ghost" : "btn-primary"} />
