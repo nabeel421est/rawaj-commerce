@@ -3,8 +3,22 @@ import { Badge } from "@/components/ui";
 export function PageHeader({ title, desc, actions }: { title: string; desc?: ReactNode; actions?: ReactNode }) {
   return <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><h1 className="admin-title text-2xl font-extrabold tracking-tight sm:text-3xl">{title}</h1>{desc && <p className="mt-1 text-sm text-ink-500">{desc}</p>}</div>{actions && <div className="flex flex-wrap gap-2">{actions}</div>}</div>;
 }
-export function Panel({ title, children, actions, className = "" }: { title?: string; children: ReactNode; actions?: ReactNode; className?: string }) {
-  return <section className={`card p-5 ${className}`}>{(title || actions) && <div className="mb-4 flex items-center justify-between gap-2">{title && <h2 className="admin-panel-title">{title}</h2>}{actions}</div>}{children}</section>;
+export function Panel({ title, children, actions, className = "", icon, accent, desc, id }: { title?: string; children: ReactNode; actions?: ReactNode; className?: string; icon?: ReactNode; accent?: number; desc?: ReactNode; id?: string }) {
+  if (icon != null || accent != null) {
+    return (
+      <section id={id} className={`card panel-accent stat-${(accent ?? 0) % 6} scroll-mt-24 p-5 sm:p-6 ${className}`}>
+        <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            {icon && <span className="stat-chip grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-xl text-white">{icon}</span>}
+            <div>{title && <h2 className="text-base font-bold sm:text-lg">{title}</h2>}{desc && <p className="mt-0.5 text-xs leading-5 text-ink-500 dark:text-ink-400">{desc}</p>}</div>
+          </div>
+          {actions}
+        </div>
+        {children}
+      </section>
+    );
+  }
+  return <section id={id} className={`card p-5 ${className}`}>{(title || actions) && <div className="mb-4 flex items-center justify-between gap-2">{title && <h2 className="admin-panel-title">{title}</h2>}{actions}</div>}{children}</section>;
 }
 const TONES: Record<string, "green" | "red" | "amber" | "blue" | "gray"> = {
   CONNECTED: "green", ERROR: "red", NOT_CONFIGURED: "amber", DISABLED: "gray", PUBLISHED: "green", PENDING_REVIEW: "amber", DRAFT: "gray", HIDDEN: "gray", ARCHIVED: "gray",
