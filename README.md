@@ -6,7 +6,7 @@ A multi-supplier e-commerce platform for Bahrain and the GCC. One catalogue comb
 - **Affiliate:** the customer is redirected to the original store through a tracked link, and the store earns commission.
 - **Price comparison:** several offers for the same product, sorted by total price.
 
-> Arabic operations and admin guide: [`docs/دليل-التشغيل.md`](docs/دليل-التشغيل.md) · REST API: [`docs/API.md`](docs/API.md)
+> Arabic operations and admin guide: [`docs/دليل-التشغيل.md`](docs/دليل-التشغيل.md) · Railway deploy (Arabic): [`docs/النشر-على-Railway.md`](docs/النشر-على-Railway.md) · REST API: [`docs/API.md`](docs/API.md)
 
 ## Stack
 
