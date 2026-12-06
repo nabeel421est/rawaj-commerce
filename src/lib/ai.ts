@@ -19,7 +19,14 @@ function ai() {
   if (!client) throw new UserFacingErrorLite("الذكاء الاصطناعي غير مفعّل — أضف OPENAI_API_KEY في متغيرات البيئة");
   return client;
 }
-const model = () => process.env.OPENAI_MODEL || "gpt-5-mini";
+// Newer models (gpt-5*) need a verified OpenAI organization; fall back automatically when the account can't use them.
+const FALLBACK_MODEL = "gpt-4.1-mini";
+let modelOverride: string | null = null;
+const model = () => modelOverride || process.env.OPENAI_MODEL || "gpt-5-mini";
+function needsFallback(e: unknown) {
+  const err = e as { status?: number; code?: string; message?: string };
+  return (err.status === 404 || err.status === 403 || err.code === "model_not_found") && /model|verif/i.test(err.message || "") && model() !== FALLBACK_MODEL;
+}
 
 /** Turn OpenAI API failures into a message the admin can act on (shown in the dashboard). */
 export function openAiErrorMessage(e: unknown): string {
@@ -38,10 +45,17 @@ export function openAiErrorMessage(e: unknown): string {
 
 export async function chatJson<T>(system: string, user: string | OpenAI.Chat.ChatCompletionContentPart[]): Promise<T> {
   try {
-    const r = await ai().chat.completions.create({
+    const call = () => ai().chat.completions.create({
       model: model(), response_format: { type: "json_object" },
       messages: [{ role: "system", content: system + "\nRespond with a single valid JSON object only." }, { role: "user", content: user }],
     });
+    let r: Awaited<ReturnType<typeof call>>;
+    try { r = await call(); } catch (e) {
+      if (!needsFallback(e)) throw e;
+      console.warn(`[ai] model ${model()} unavailable for this account — using ${FALLBACK_MODEL}`);
+      modelOverride = FALLBACK_MODEL;
+      r = await call();
+    }
     const text = r.choices[0]?.message?.content || "{}";
     return JSON.parse(text) as T;
   } catch (e) {

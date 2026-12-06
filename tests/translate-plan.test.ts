@@ -35,3 +35,22 @@ describe("openAiErrorMessage", () => {
     expect(openAiErrorMessage({ status: 404, code: "model_not_found" })).toContain("OPENAI_MODEL");
   });
 });
+
+import { vi } from "vitest";
+describe("chatJson model fallback", () => {
+  it("retries with gpt-4.1-mini when the org isn't verified for gpt-5", async () => {
+    vi.resetModules();
+    const calls: string[] = [];
+    vi.doMock("openai", () => ({ default: class { chat = { completions: { create: async (o: { model: string }) => {
+      calls.push(o.model);
+      if (o.model.startsWith("gpt-5")) throw Object.assign(new Error("Your organization must be verified to use the model `gpt-5-mini`"), { status: 404 });
+      return { choices: [{ message: { content: '{"ok":true}' } }] };
+    } } }; } }));
+    process.env.OPENAI_API_KEY = "sk-test"; delete process.env.OPENAI_MODEL;
+    const { chatJson } = await import("@/lib/ai");
+    expect(await chatJson("s", "u")).toEqual({ ok: true });
+    expect(await chatJson("s", "u")).toEqual({ ok: true });
+    expect(calls).toEqual(["gpt-5-mini", "gpt-4.1-mini", "gpt-4.1-mini"]);
+    delete process.env.OPENAI_API_KEY; vi.doUnmock("openai");
+  });
+});
