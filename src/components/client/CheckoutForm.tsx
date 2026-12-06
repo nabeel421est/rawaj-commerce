@@ -5,6 +5,7 @@ import { toast } from "./toast";
 import type { Dict } from "@/i18n/dictionaries";
 
 type Addr = { fullName: string; phone: string; country: string; province: string; city: string; line1: string; line2: string; postalCode: string };
+const PAYPAL_CUR = ["AUD", "BRL", "CAD", "CNY", "CZK", "DKK", "EUR", "HKD", "HUF", "ILS", "JPY", "MYR", "MXN", "TWD", "NZD", "NOK", "PHP", "PLN", "GBP", "SGD", "SEK", "CHF", "THB", "USD"];
 const NAMES: Record<string, string> = { stripe: "Visa / Mastercard / Apple Pay (Stripe)", tap: "BENEFIT · BenefitPay · Apple Pay · mada · Cards (Tap)", paypal: "PayPal" };
 
 export function CheckoutForm({ locale, t, currency, defaultCountry, email: e0, countries, address, providers }: { locale: string; t: Dict; currency: string; defaultCountry: string; email: string; countries: { code: string; label: string }[]; address: Addr | null; providers: string[] }) {
@@ -34,7 +35,7 @@ export function CheckoutForm({ locale, t, currency, defaultCountry, email: e0, c
         <div className="font-semibold">{t.payWith}</div>
         {providers.length ? providers.map((p) => (
           <label key={p} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm ${provider === p ? "border-brand-500 bg-brand-50 dark:bg-brand-900/20" : "border-ink-200 dark:border-ink-700"}`}>
-            <input type="radio" name="provider" checked={provider === p} onChange={() => setProvider(p)} />{NAMES[p]}
+            <input type="radio" name="provider" checked={provider === p} onChange={() => setProvider(p)} />{NAMES[p]}{p === "paypal" && !PAYPAL_CUR.includes(currency) && <span className="text-xs text-ink-500">{locale === "ar" ? " — يُحصّل بالدولار الأمريكي بسعر الصرف الحالي" : " — charged in USD at the current rate"}</span>}
           </label>
         )) : <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{locale === "ar" ? `لا توجد بوابة دفع مفعّلة لعملة ${currency}. يرجى تفعيل بوابة من لوحة الإدارة.` : `No payment gateway is enabled for ${currency}.`}</p>}
         <label className="flex items-start gap-2 text-xs"><input type="checkbox" required checked={agree} onChange={(e) => setAgree(e.target.checked)} />

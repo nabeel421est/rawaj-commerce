@@ -2,7 +2,8 @@ import Stripe from "stripe";
 import type { Order } from "@prisma/client";
 import { db } from "./db";
 import { getSettings } from "./settings";
-import { CURRENCY_DECIMALS } from "./money";
+import { CURRENCY_DECIMALS, convert } from "./money";
+import { getRates } from "./currency";
 
 /**
  * Hosted payment flows only — card data never touches our servers (PCI-DSS SAQ-A).
@@ -18,6 +19,14 @@ export function tapPhone(raw?: string | null) {
 }
 
 export type Provider = "stripe" | "tap" | "paypal";
+/** Currencies PayPal can charge in (https://developer.paypal.com/reference/currency-codes/). */
+export const PAYPAL_CURRENCIES = ["AUD", "BRL", "CAD", "CNY", "CZK", "DKK", "EUR", "HKD", "HUF", "ILS", "JPY", "MYR", "MXN", "TWD", "NZD", "NOK", "PHP", "PLN", "GBP", "SGD", "SEK", "CHF", "THB", "USD"];
+/** Amount/currency PayPal will charge for an order (USD conversion for unsupported currencies). */
+export async function paypalCharge(total: number, currency: string) {
+  if (PAYPAL_CURRENCIES.includes(currency)) return { amount: Math.round(total * 100) / 100, currency };
+  const rates = await getRates();
+  return { amount: Math.round(convert(total, currency, "USD", rates) * 100) / 100, currency: "USD" };
+}
 
 export async function availableProviders(currency: string): Promise<Provider[]> {
   const s = await getSettings(["payments.enabled"]);
@@ -25,7 +34,8 @@ export async function availableProviders(currency: string): Promise<Provider[]> 
   const out: Provider[] = [];
   if (en.tap && process.env.TAP_SECRET_KEY && ["BHD", "SAR", "AED", "KWD", "QAR", "OMR", "USD", "EUR"].includes(currency)) out.push("tap");
   if (en.stripe && process.env.STRIPE_SECRET_KEY) out.push("stripe");
-  if (en.paypal && process.env.PAYPAL_CLIENT_ID && ["USD", "EUR"].includes(currency)) out.push("paypal");
+  // PayPal doesn't support GCC currencies: those orders are charged in USD at the store's exchange rate.
+  if (en.paypal && process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET) out.push("paypal");
   return out;
 }
 
@@ -76,21 +86,25 @@ export async function startPayment(order: Order, provider: Provider, locale: str
   }
   // PayPal
   const token = await paypalToken();
+  const pp = await paypalCharge(Number(order.total), order.currency);
   const res = await fetch(`${paypalBase()}/v2/checkout/orders`, {
     method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ intent: "CAPTURE", purchase_units: [{ reference_id: order.id, custom_id: order.id, amount: { currency_code: order.currency, value: Number(order.total).toFixed(2) } }],
+    body: JSON.stringify({ intent: "CAPTURE", purchase_units: [{ reference_id: order.id, custom_id: order.id, description: `Order ${order.number}`, amount: { currency_code: pp.currency, value: pp.amount.toFixed(2) } }],
       application_context: { return_url: success, cancel_url: cancel, brand_name: "Rawaj", user_action: "PAY_NOW" } }),
   });
-  const j = (await res.json()) as { id: string; links: { rel: string; href: string }[] };
-  if (!res.ok) throw new Error("PayPal: تعذر إنشاء الطلب");
-  await db.payment.create({ data: { orderId: order.id, provider, providerRef: j.id, amount: order.total, currency: order.currency, status: "created" } });
+  const j = (await res.json()) as { id: string; links: { rel: string; href: string }[]; message?: string; details?: { issue?: string; description?: string }[] };
+  if (!res.ok) throw new Error(`PayPal: ${j.details?.[0]?.description || j.message || "تعذر إنشاء الطلب"}`);
+  await db.payment.create({ data: { orderId: order.id, provider, providerRef: j.id, amount: pp.amount, currency: pp.currency, status: "created" } });
   return j.links.find((l) => l.rel === "approve" || l.rel === "payer-action")!.href;
 }
 
 const paypalBase = () => (process.env.PAYPAL_MODE === "live" ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com");
 async function paypalToken() {
+  if (!process.env.PAYPAL_CLIENT_ID || !process.env.PAYPAL_CLIENT_SECRET) throw new Error("PayPal غير مفعّل — أضف PAYPAL_CLIENT_ID و PAYPAL_CLIENT_SECRET");
   const r = await fetch(`${paypalBase()}/v1/oauth2/token`, { method: "POST", headers: { Authorization: "Basic " + Buffer.from(`${process.env.PAYPAL_CLIENT_ID}:${process.env.PAYPAL_CLIENT_SECRET}`).toString("base64"), "Content-Type": "application/x-www-form-urlencoded" }, body: "grant_type=client_credentials" });
-  return ((await r.json()) as { access_token: string }).access_token;
+  const j = (await r.json()) as { access_token?: string; error_description?: string };
+  if (!r.ok || !j.access_token) throw new Error(`PayPal: ${j.error_description || "بيانات الدخول غير صحيحة"} — تأكد من PAYPAL_CLIENT_ID/SECRET و PAYPAL_MODE (sandbox/live)`);
+  return j.access_token;
 }
 
 /** Verify a payment directly with the provider (never trust redirect query params alone). */

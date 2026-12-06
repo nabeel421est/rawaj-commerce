@@ -90,7 +90,10 @@ export async function markPaid(orderId: string, provider: string, providerRef: s
   const order = await db.order.findUniqueOrThrow({ where: { id: orderId } });
   const existing = await db.payment.findFirst({ where: { orderId, providerRef, status: "succeeded" } });
   if (existing || order.status !== "PENDING_PAYMENT") return order;
-  if (currency !== order.currency || Math.abs(amount - Number(order.total)) > 0.01) {
+  // A gateway may charge in another currency (e.g. PayPal in USD for BHD orders): compare with the amount we asked it to charge.
+  const expected = currency === order.currency ? Number(order.total)
+    : Number((await db.payment.findFirst({ where: { orderId, provider, providerRef, status: "created", currency } }))?.amount ?? NaN);
+  if (!(Math.abs(amount - expected) <= 0.01)) {
     await db.payment.create({ data: { orderId, provider, providerRef, amount, currency, status: "amount_mismatch", raw: raw as Prisma.InputJsonValue } });
     await notify("order", `تحذير: مبلغ الدفع لا يطابق الطلب ${order.number}`, `${amount} ${currency} ≠ ${order.total} ${order.currency}`, `/admin/orders/${orderId}`);
     throw new Error("Payment amount mismatch");
