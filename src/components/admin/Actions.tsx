@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { api } from "@/components/client/api";
 import { toast } from "@/components/client/toast";
 
-export function ActionButton({ url, method = "POST", body, label, confirm, className = "btn-ghost btn-sm", done, onResult }: { url: string; method?: string; body?: unknown; label: string; confirm?: string; className?: string; done?: string; onResult?: (r: unknown) => void }) {
+export function ActionButton({ url, method = "POST", body, label, confirm, className = "btn-ghost btn-sm", done, onResult }: { url: string; method?: string; body?: unknown; label: React.ReactNode; confirm?: string; className?: string; done?: string; onResult?: (r: unknown) => void }) {
   const router = useRouter(); const [busy, setBusy] = useState(false);
   return (
     <button disabled={busy} className={className} onClick={async () => {

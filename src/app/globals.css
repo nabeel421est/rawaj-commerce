@@ -159,3 +159,32 @@ body { @apply bg-ink-50 text-ink-900 antialiased dark:bg-ink-950 dark:text-ink-1
 .dark .gw-card { background: rgba(255,255,255,.03); border-color: rgba(255,255,255,.08); }
 .gw-card[data-on] { border-color: rgba(16, 185, 129, 0.45); background: linear-gradient(135deg, rgba(236, 253, 245, 0.95), rgba(255, 255, 255, 0.9)); box-shadow: 0 10px 24px -18px rgba(16, 185, 129, 0.9); }
 .dark .gw-card[data-on] { background: rgba(16, 185, 129, 0.08); }
+.panel-default { position: relative; overflow: hidden; }
+.panel-default::before { content: ""; position: absolute; inset-inline: 0; top: 0; height: 3px; background: linear-gradient(90deg, #f59e0b, #f43f5e, #a855f7, #3b82f6, #10b981); opacity: 0.85; }
+.admin-bg details > summary { list-style: none; }
+.admin-bg textarea.input { min-height: 7rem; }
+
+/* ===== Storefront home ===== */
+.store-hero {
+  background:
+    radial-gradient(1200px 500px at 100% 0%, rgba(236,72,153,.35), transparent 60%),
+    radial-gradient(900px 500px at 0% 100%, rgba(59,130,246,.35), transparent 60%),
+    linear-gradient(135deg, #1e1b4b 0%, #4c1d95 45%, #831843 100%);
+}
+.hero-orb { position: absolute; border-radius: 9999px; filter: blur(60px); opacity: .55; pointer-events: none; }
+.hero-orb-1 { width: 22rem; height: 22rem; background: #f59e0b; top: -6rem; inset-inline-end: -4rem; opacity: .35; }
+.hero-orb-2 { width: 18rem; height: 18rem; background: #a855f7; bottom: -6rem; inset-inline-start: 10%; }
+.hero-orb-3 { width: 14rem; height: 14rem; background: #06b6d4; top: 30%; inset-inline-start: 45%; opacity: .3; }
+.deals-band {
+  background: linear-gradient(135deg, rgba(244,63,94,.10), rgba(249,115,22,.10) 50%, rgba(234,179,8,.08));
+  border: 1px solid rgba(244,63,94,.18);
+}
+.dark .deals-band { background: linear-gradient(135deg, rgba(244,63,94,.15), rgba(249,115,22,.08)); }
+.pcard { position: relative; }
+.pcard::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none;
+  background: linear-gradient(135deg, #f59e0b, #ec4899, #8b5cf6);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude; opacity: 0; transition: opacity .25s;
+}
+.pcard:hover::after { opacity: 1; }

@@ -1,6 +1,7 @@
 import { adminGuard } from "@/lib/admin";
 import { db } from "@/lib/db";
-import { PageHeader, Panel, StatusBadge, dt } from "@/components/admin/ui";
+import { PageHeader, Panel, StatusBadge, dt, KpiStrip, G } from "@/components/admin/ui";
+import { MousePointerClick, Hourglass, BadgeCheck, Wallet, ChartColumn, Webhook, ReceiptText } from "lucide-react";
 import { ActionButton } from "@/components/admin/Actions";
 import { CommissionImport } from "@/components/admin/CommissionImport";
 export const dynamic = "force-dynamic";
@@ -15,16 +16,23 @@ export default async function Page() {
     db.commission.groupBy({ by: ["status", "currency"], _sum: { amount: true } }),
   ]);
   const base = process.env.APP_URL || "https://your-domain";
+  const sum = (st: string) => totals.filter((t) => t.status === st).map((t) => `${Number(t._sum.amount || 0).toFixed(2)} ${t.currency}`).join(" · ") || "0";
+  const clicks30 = bySupplier.reduce((a, r) => a + r.clicks, 0), conv30 = bySupplier.reduce((a, r) => a + r.conv, 0);
   return (
     <div className="space-y-6">
       <PageHeader icon="affiliate" title="العمولات وتتبع النقرات" desc="كل نقرة على «اشترِ من المتجر» تمر عبر /go/ وتُسجل بمعرّف فريد (clickId) يُرسل لشبكة العمولة لربط التحويل بالنقرة." />
-      <div className="flex flex-wrap gap-2">{totals.map((t) => <span key={t.status + t.currency} className="badge bg-ink-100 px-3 py-1 text-sm dark:bg-ink-800"><StatusBadge s={t.status} /> {Number(t._sum.amount || 0).toFixed(2)} {t.currency}</span>)}</div>
+      <KpiStrip items={[
+        { label: "نقرات آخر 30 يوماً", value: clicks30, icon: MousePointerClick, grad: G.blue, hint: `${conv30} تحويل · ${clicks30 ? ((conv30 / clicks30) * 100).toFixed(1) : 0}%` },
+        { label: "عمولات معلقة", value: sum("PENDING"), icon: Hourglass, grad: G.orange },
+        { label: "عمولات مؤكدة", value: sum("CONFIRMED"), icon: BadgeCheck, grad: G.green },
+        { label: "عمولات محصّلة", value: sum("PAID"), icon: Wallet, grad: G.violet },
+      ]} />
       <div className="grid gap-6 xl:grid-cols-2">
-        <Panel title="آخر 30 يوماً حسب المورد"><table className="table"><thead><tr><th>المورد</th><th>النقرات</th><th>التحويلات</th><th>معدل التحويل</th><th>العمولات</th></tr></thead><tbody>
+        <Panel icon={<ChartColumn className="h-[22px] w-[22px]" />} accent={4} title="آخر 30 يوماً حسب المورد"><table className="table"><thead><tr><th>المورد</th><th>النقرات</th><th>التحويلات</th><th>معدل التحويل</th><th>العمولات</th></tr></thead><tbody>
           {bySupplier.map((r, i) => <tr key={i}><td>{r.name || "—"}</td><td>{r.clicks}</td><td>{r.conv}</td><td>{r.clicks ? ((r.conv / r.clicks) * 100).toFixed(2) : 0}%</td><td>{r.amount.toFixed(2)}</td></tr>)}
           {!bySupplier.length && <tr><td colSpan={5} className="text-center text-ink-400">لا توجد نقرات بعد</td></tr>}</tbody></table>
-          <div className="mt-3 flex flex-wrap gap-2 text-xs">{byCountry.map((c) => <span key={c.country || "x"} className="badge bg-ink-100 dark:bg-ink-800">{c.country || "?"}: {c._count}</span>)}</div></Panel>
-        <Panel title="ربط شبكات العمولة">
+          <div className="mt-3 flex flex-wrap gap-2 text-xs">{byCountry.map((c) => <span key={c.country || "x"} className="badge bg-gradient-to-l from-sky-50 to-violet-50 ring-1 ring-violet-100 dark:from-white/5 dark:to-white/5 dark:ring-white/10">{c.country || "?"}: {c._count}</span>)}</div></Panel>
+        <Panel icon={<Webhook className="h-[22px] w-[22px]" />} accent={2} title="ربط شبكات العمولة">
           <div className="space-y-3 text-sm">
             <p><b>1) Postback تلقائي (S2S):</b> ضع هذا الرابط في إعدادات الشبكة واستبدل المتغيرات حسب صيغة الشبكة:</p>
             <code className="block break-all rounded-lg bg-ink-100 p-2 text-xs dark:bg-ink-800" dir="ltr">{base}/api/v1/webhooks/affiliate/NETWORK?secret=AFFILIATE_POSTBACK_SECRET&tx={"{transaction_id}"}&sub={"{subid}"}&amount={"{payout}"}&sale={"{order_amount}"}&currency={"{currency}"}&status={"{status}"}</code>
@@ -34,7 +42,7 @@ export default async function Page() {
           </div>
         </Panel>
       </div>
-      <Panel title="العمولات (المعلقة / المؤكدة / الملغاة / المدفوعة)">
+      <Panel icon={<ReceiptText className="h-[22px] w-[22px]" />} accent={0} title="سجل العمولات" desc="المعلقة والمؤكدة والملغاة والمدفوعة.">
         <div className="overflow-x-auto"><table className="table"><thead><tr><th>التاريخ</th><th>الشبكة</th><th>رقم العملية</th><th>الدولة</th><th>قيمة البيع</th><th>العمولة</th><th>الحالة</th><th /></tr></thead><tbody>
           {commissions.map((c) => <tr key={c.id}><td className="text-xs">{dt(c.occurredAt)}</td><td>{c.network}</td><td className="text-xs" dir="ltr">{c.externalId}</td><td>{c.country || "—"}</td><td>{Number(c.orderAmount)} {c.currency}</td><td className="font-semibold">{Number(c.amount)} {c.currency}</td><td><StatusBadge s={c.status} /></td>
             <td className="flex gap-1">{c.status === "CONFIRMED" && <ActionButton url={`/api/v1/admin/commissions/${c.id}`} method="PATCH" body={{ status: "PAID" }} label="تم التحصيل" />}{c.status === "PENDING" && <ActionButton url={`/api/v1/admin/commissions/${c.id}`} method="PATCH" body={{ status: "CONFIRMED" }} label="تأكيد" />}{c.status !== "CANCELLED" && <ActionButton url={`/api/v1/admin/commissions/${c.id}`} method="PATCH" body={{ status: "CANCELLED" }} label="إلغاء" />}</td></tr>)}
