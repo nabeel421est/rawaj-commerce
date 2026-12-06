@@ -39,6 +39,9 @@
       dropship: "شراء من رواج", affiliate: "من المتجر الأصلي", dayU: "يوم", specs: "المواصفات", color: "اللون", black: "أسود", white: "أبيض",
       cart: "سلة التسوق", cartEmpty: "سلتك فارغة.", subtotal: "المجموع الفرعي", shipping: "الشحن", vat: "يشمل ضريبة القيمة المضافة 10٪", checkout: "إتمام الشراء",
       wishT: "المفضلة", wishEmpty: "لا توجد منتجات في المفضلة.", inFull: "هذه الخاصية تعمل في النسخة الكاملة على الخادم، وليس في نسخة العرض.",
+      demoPay: "دفع تجريبي: لن يُخصم أي مبلغ ولن يُشحن أي منتج.", coT: "إتمام الشراء", coShip: "بيانات الشحن", name: "الاسم الكامل", phone: "رقم الجوال", email: "البريد الإلكتروني", city: "المدينة", addr: "العنوان (مجمع، طريق، مبنى)",
+      payM: "طريقة الدفع", confirm: "تأكيد الطلب التجريبي", req: "يرجى تعبئة كل الحقول بشكل صحيح", okT: "تم إنشاء طلبك التجريبي", orderNo: "رقم الطلب", trackT: "طلباتي",
+      noOrders: "لا توجد طلبات بعد.", st: ["تم الدفع (تجريبي)", "قيد التجهيز لدى المورد", "تم الشحن", "تم التوصيل"], cont: "متابعة التسوق", trackBtn: "تتبع الطلب", country: "البحرين", items: "منتجات",
       perks: [["🧭", "استيراد ذكي", "من CJ وAliExpress وAmazon وeBay وغيرها عبر الواجهات الرسمية."], ["🤖", "ذكاء اصطناعي", "إعادة كتابة وترجمة وSEO واقتراح منتجات وأسعار."], ["💳", "دفع خليجي", "BENEFIT وBenefitPay وApple Pay والبطاقات وPayPal."], ["📊", "لوحة تحكم كاملة", "مبيعات وعمولات وأرباح وتقارير PDF وExcel."]],
       footAbout: "متجر متعدد الموردين يجمع الدروبشيبنغ والعمولة ومقارنة الأسعار، مصمم للبحرين ودول الخليج.",
       footFull: "في النسخة الكاملة", footPay: "طرق الدفع", footCur: "العملات",
@@ -59,6 +62,9 @@
       dropship: "Buy on Rawaj", affiliate: "Original store", dayU: "days", specs: "Specifications", color: "Color", black: "Black", white: "White",
       cart: "Shopping cart", cartEmpty: "Your cart is empty.", subtotal: "Subtotal", shipping: "Shipping", vat: "Includes 10% VAT", checkout: "Checkout",
       wishT: "Wishlist", wishEmpty: "Your wishlist is empty.", inFull: "This works in the full server version, not in this preview.",
+      demoPay: "Demo payment: nothing is charged and nothing ships.", coT: "Checkout", coShip: "Shipping details", name: "Full name", phone: "Mobile number", email: "Email", city: "City", addr: "Address (block, road, building)",
+      payM: "Payment method", confirm: "Place demo order", req: "Please fill in all fields correctly", okT: "Your demo order was created", orderNo: "Order number", trackT: "My orders",
+      noOrders: "No orders yet.", st: ["Paid (demo)", "Being prepared by supplier", "Shipped", "Delivered"], cont: "Continue shopping", trackBtn: "Track order", country: "Bahrain", items: "items",
       perks: [["🧭", "Smart import", "From CJ, AliExpress, Amazon, eBay and more via official APIs."], ["🤖", "AI built in", "Rewriting, translation, SEO, product and price suggestions."], ["💳", "GCC payments", "BENEFIT, BenefitPay, Apple Pay, cards and PayPal."], ["📊", "Full admin", "Sales, commissions, profit, PDF and Excel reports."]],
       footAbout: "A multi-supplier store combining dropshipping, affiliate and price comparison, built for Bahrain and the GCC.",
       footFull: "In the full version", footPay: "Payments", footCur: "Currencies",
@@ -71,6 +77,7 @@
     lang: localStorage.rwLang || "ar",
     cart: JSON.parse(localStorage.rwCart || "[]"),
     wish: JSON.parse(localStorage.rwWish || "[]"),
+    orders: JSON.parse(localStorage.rwOrders || "[]"),
     cat: "all", q: "", sort: "rel", view: "home",
   };
   const $ = (s, r = document) => r.querySelector(s);
@@ -81,7 +88,7 @@
   const catName = (c) => (S.lang === "ar" ? c.nameAr : c.nameEn);
   const bySlug = (s) => D.products.find((p) => p.slug === s);
   const off = (p) => Math.round((1 - p.price / p.listPrice) * 100);
-  const save = () => { localStorage.rwCart = JSON.stringify(S.cart); localStorage.rwWish = JSON.stringify(S.wish); counts(); };
+  const save = () => { localStorage.rwCart = JSON.stringify(S.cart); localStorage.rwWish = JSON.stringify(S.wish); localStorage.rwOrders = JSON.stringify(S.orders); counts(); };
   const counts = () => { $("#cartCount").textContent = S.cart.reduce((a, l) => a + l.qty, 0); $("#wishCount").textContent = S.wish.length; };
   let toastT;
   const toast = (m) => { const el = $("#toast"); el.textContent = m; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (el.hidden = true), 2400); };
@@ -106,7 +113,7 @@
   function renderStatic() {
     document.documentElement.lang = S.lang; document.documentElement.dir = S.lang === "ar" ? "rtl" : "ltr";
     document.querySelectorAll("[data-t]").forEach((el) => (el.textContent = t(el.dataset.t)));
-    $("#demoBar").innerHTML = t("demo"); $("#q").placeholder = t("search"); $("#langBtn").textContent = t("lang");
+    $("#demoBar").innerHTML = t("demo"); $("#q").placeholder = t("search"); $("#langBtn").textContent = t("lang"); $("#ordersBtn").textContent = "📦 " + t("trackT");
     $("#featList").innerHTML = t("feats").map((f) => `<li>✓ ${f}</li>`).join("");
     $("#cats").innerHTML = [`<button class="chip ${S.cat === "all" ? "on" : ""}" data-cat="all">${t("all")}</button>`]
       .concat(D.categories.map((c) => `<button class="chip ${S.cat === c.slug ? "on" : ""}" data-cat="${c.slug}">${c.icon} ${esc(catName(c))}</button>`)).join("");
@@ -175,12 +182,62 @@
         <div class="qty"><button data-q="${i}" data-d="-1">−</button><b>${l.qty}</b><button data-q="${i}" data-d="1">+</button></div></div>`).join("") : `<div class="empty">${t("cartEmpty")}</div>`}</div>
       ${lines.length ? `<div class="df"><div class="row"><span>${t("subtotal")}</span><b>${money(sub)}</b></div><div class="row"><span>${t("shipping")}</span><b>${money(ship)}</b></div>
         <div class="row"><span>${t("total")}</span><b>${money(sub + ship)}</b></div><div class="muted small">${t("vat")}</div>
-        <button class="btn full" data-full>${t("checkout")}</button><div class="note">${t("inFull")}</div></div>` : ""}`;
+        <button class="btn full" id="goCheckout">${t("checkout")}</button><div class="muted small">${t("demoPay")}</div></div>` : ""}`;
     openLayer($("#drawer"));
     $("#drawer").onclick = (e) => {
+      if (e.target.closest("#goCheckout")) { closeLayers(); openCheckout(); return; }
       const q = e.target.closest("[data-q]"); if (!q) return;
       const l = S.cart[+q.dataset.q]; l.qty += +q.dataset.d; if (l.qty <= 0) S.cart.splice(+q.dataset.q, 1); save(); openCart();
     };
+  }
+  function cartTotals() {
+    const lines = S.cart.map((l) => ({ ...l, p: bySlug(l.slug) })).filter((l) => l.p);
+    const sub = lines.reduce((a, l) => a + l.p.price * l.qty, 0);
+    const ship = lines.length ? Math.max(...lines.map((l) => l.p.offers[0].shipping)) : 0;
+    return { lines, sub, ship, total: sub + ship };
+  }
+  const PAY = [["benefit", "BENEFIT"], ["benefitpay", "BenefitPay"], ["applepay", "Apple Pay"], ["card", "Visa / Mastercard"], ["paypal", "PayPal"]];
+  function openCheckout() {
+    const c = cartTotals(); if (!c.lines.length) return;
+    $("#modal").innerHTML = `<div class="box" style="max-width:720px"><button class="x" data-close>×</button><form class="co" id="coForm" novalidate>
+      <h2>${t("coT")}</h2><div class="note">${t("demoPay")}</div>
+      <h3>${t("coShip")}</h3>
+      <div class="fg"><label>${t("name")}<input name="name" required minlength="2"></label><label>${t("phone")}<input name="phone" dir="ltr" required inputmode="tel" pattern="[+0-9 ]{8,15}" placeholder="+973"></label></div>
+      <div class="fg"><label>${t("email")}<input name="email" type="email" dir="ltr" required></label><label>${t("city")}<input name="city" required></label></div>
+      <label>${t("addr")}<input name="addr" required minlength="3"></label>
+      <h3>${t("payM")}</h3><div class="pays">${PAY.map(([v, l], i) => `<label class="pay"><input type="radio" name="pay" value="${v}" ${i === 0 ? "checked" : ""}> ${l}</label>`).join("")}</div>
+      <div class="sum">${c.lines.map((l) => `<div class="row small"><span>${esc(title(l.p))} × ${l.qty}</span><span>${money(l.p.price * l.qty)}</span></div>`).join("")}
+        <div class="row"><span>${t("shipping")}</span><b>${money(c.ship)}</b></div><div class="row"><span>${t("total")}</span><b>${money(c.total)}</b></div><div class="muted small">${t("vat")}</div></div>
+      <button class="btn full" type="submit">${t("confirm")}</button></form></div>`;
+    openLayer($("#modal"));
+    $("#modal").onclick = null;
+    $("#coForm").onsubmit = (e) => {
+      e.preventDefault(); const f = e.target;
+      if (!f.checkValidity()) { f.classList.add("tried"); toast(t("req")); return; }
+      const d = Object.fromEntries(new FormData(f));
+      const num = "RW-DEMO-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+      S.orders.unshift({ num, at: Date.now(), name: d.name, city: d.city, pay: PAY.find((x) => x[0] === d.pay)[1], total: c.total, items: c.lines.map((l) => ({ slug: l.slug, qty: l.qty, color: l.color })) });
+      S.cart = []; save(); showOrder(num, true);
+    };
+  }
+  function stage(o) { const mins = (Date.now() - o.at) / 60000; return mins < 2 ? 0 : mins < 10 ? 1 : mins < 30 ? 2 : 3; }
+  function showOrder(num, fresh) {
+    const o = S.orders.find((x) => x.num === num); const k = stage(o);
+    $("#modal").innerHTML = `<div class="box" style="max-width:620px"><button class="x" data-close>×</button><div class="co">
+      ${fresh ? `<div class="ok">✓</div><h2 style="text-align:center">${t("okT")}</h2>` : `<h2>${t("trackBtn")}</h2>`}
+      <div class="row"><span class="muted">${t("orderNo")}</span><b dir="ltr">${o.num}</b></div>
+      <div class="row"><span class="muted">${t("payM")}</span><span>${o.pay}</span></div>
+      <div class="row"><span class="muted">${t("total")}</span><b>${money(o.total)}</b></div>
+      <ol class="tl">${t("st").map((s, i) => `<li class="${i <= k ? "on" : ""}">${s}</li>`).join("")}</ol>
+      <div class="note">${t("demoPay")}</div>
+      <button class="btn full" data-close>${t("cont")}</button></div></div>`;
+    openLayer($("#modal")); $("#modal").onclick = null;
+  }
+  function openOrders() {
+    $("#drawer").innerHTML = `<div class="dh"><h3>${t("trackT")}</h3><button class="x" data-close>×</button></div>
+      <div class="db">${S.orders.length ? S.orders.map((o) => `<button class="line ord" data-ord="${o.num}"><div class="lt"><b dir="ltr">${o.num}</b><div class="muted small">${new Date(o.at).toLocaleString(S.lang === "ar" ? "ar-BH" : "en-GB")} · ${o.items.reduce((a, i) => a + i.qty, 0)} ${t("items")}</div><div class="small">${t("st")[stage(o)]}</div></div><b>${money(o.total)}</b></button>`).join("") : `<div class="empty">${t("noOrders")}</div>`}</div>`;
+    openLayer($("#drawer"));
+    $("#drawer").onclick = (e) => { const b = e.target.closest("[data-ord]"); if (b) { closeLayers(); showOrder(b.dataset.ord); } };
   }
   function openWish() {
     const ps = S.wish.map(bySlug).filter(Boolean);
@@ -209,6 +266,7 @@
   $("#themeBtn").onclick = () => { const d = document.documentElement.classList.toggle("dark"); localStorage.rwTheme = d ? "dark" : "light"; };
   $("#cartBtn").onclick = openCart;
   $("#wishBtn").onclick = openWish;
+  $("#ordersBtn").onclick = openOrders;
 
   renderStatic(); renderMain(); counts();
 })();
