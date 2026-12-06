@@ -1,6 +1,7 @@
 /* Rawaj static preview: storefront look and flow with demo data only (no server). */
 (() => {
   const D = window.RAWAJ_DATA;
+  try { const h = JSON.parse(localStorage.rwHidden || "[]"); D.products = D.products.filter((p) => !h.includes(p.slug)); } catch (e) { /* ignore */ }
   const REPO = "https://github.com/nabeel421est/rawaj-commerce";
   const AR_TITLES = {
     "pet-self-cleaning-slicker-brush": "فرشاة تمشيط للحيوانات ذاتية التنظيف",
@@ -220,7 +221,7 @@
       S.cart = []; save(); showOrder(num, true);
     };
   }
-  function stage(o) { const mins = (Date.now() - o.at) / 60000; return mins < 2 ? 0 : mins < 10 ? 1 : mins < 30 ? 2 : 3; }
+  function stage(o) { if (o.status != null) return o.status; const mins = (Date.now() - o.at) / 60000; return mins < 2 ? 0 : mins < 10 ? 1 : mins < 30 ? 2 : 3; }
   function showOrder(num, fresh) {
     const o = S.orders.find((x) => x.num === num); const k = stage(o);
     $("#modal").innerHTML = `<div class="box" style="max-width:620px"><button class="x" data-close>×</button><div class="co">
