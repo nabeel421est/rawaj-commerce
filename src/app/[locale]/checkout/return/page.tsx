@@ -10,7 +10,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { locale } = await params; const sp = await searchParams; const ctx = await storeCtx(locale); const { t } = ctx;
   const order = sp.order ? await db.order.findUnique({ where: { id: sp.order } }) : null;
   if (!order) return <div className="container-x py-16 text-center">{t.error}</div>;
-  let paid = order.status !== "PENDING_PAYMENT", error = "";
+  let paid = order.status !== "PENDING_PAYMENT", error = "", detail = "";
   if (!paid) {
     // Verify server-side with the provider; never trust query params alone
     const provider = sp.provider as Provider;
@@ -20,7 +20,12 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       try {
         const v = await verifyPayment(provider, ref);
         if (v.paid && v.orderId === order.id) { await markPaid(order.id, provider, ref, v.amount!, v.currency!, v.raw, v.method); paid = true; }
-        else error = locale === "ar" ? "لم يكتمل الدفع" : "Payment not completed";
+        else {
+          error = locale === "ar" ? "لم يكتمل الدفع" : "Payment not completed";
+          const st: Record<string, string> = { DECLINED: "رفض البنك البطاقة", CANCELLED: "تم إلغاء الدفع", ABANDONED: "لم يُستكمل الدفع في صفحة البوابة", FAILED: "فشلت العملية", TIMEDOUT: "انتهت مهلة الدفع", RESTRICTED: "العملية مقيّدة من البوابة", INITIATED: "لم تُستكمل خطوة الدفع بعد", UNKNOWN: "حالة غير معروفة" };
+          detail = [v.status && (locale === "ar" ? st[v.status] || v.status : v.status), v.reason].filter(Boolean).join(" · ");
+          if (v.paid && v.orderId !== order.id) detail = locale === "ar" ? "الدفع لا يخص هذا الطلب" : "Payment belongs to another order";
+        }
       } catch (e) { error = (e as Error).message; }
     } else error = locale === "ar" ? "تعذر التحقق من الدفع" : "Could not verify payment";
   }
@@ -29,6 +34,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <div className="card space-y-4 p-8">
         <div className="text-5xl">{paid ? "✅" : "⚠️"}</div>
         <h1 className="text-2xl font-bold">{paid ? (locale === "ar" ? "شكراً! تم تأكيد طلبك" : "Thank you! Your order is confirmed") : error}</h1>
+        {!paid && detail && <p className="text-sm text-red-600" dir="auto">{detail}</p>}
+        {!paid && <p className="text-xs text-ink-400">{locale === "ar" ? "لم يتأكد أي دفع لهذا الطلب، ومنتجاتك ما زالت في السلة لتحاول مرة أخرى." : "No payment was confirmed for this order; your items are still in your cart."}</p>}
         <p>{t.orderNumber}: <b dir="ltr">{order.number}</b></p>
         <p>{t.total}: {formatMoney(Number(order.total), order.currency, locale)}</p>
         <div className="flex justify-center gap-2"><Link className="btn-primary" href={`/${locale}/track?number=${order.number}`}>{t.track}</Link><Link className="btn-ghost" href={`/${locale}`}>{t.continueShopping}</Link></div>
