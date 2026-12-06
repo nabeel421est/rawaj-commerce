@@ -14,8 +14,8 @@ function Bars({ data }: { data: { date: string; sales: number; clicks: number }[
     <div className="flex h-48 items-end gap-1" dir="ltr">
       {data.map((d) => (
         <div key={d.date} className="group relative flex flex-1 items-end gap-px" title={`${d.date}: ${usd(d.sales)} · ${d.clicks} clicks`}>
-          <div className="w-1/2 rounded-t bg-brand-500" style={{ height: `${(d.sales / max) * 100}%`, minHeight: d.sales ? 2 : 0 }} />
-          <div className="w-1/2 rounded-t bg-sky-400/70" style={{ height: `${(d.clicks / maxC) * 100}%`, minHeight: d.clicks ? 2 : 0 }} />
+          <div className="w-1/2 rounded-t-md bg-gradient-to-t from-orange-600 via-amber-500 to-amber-300 shadow-[0_-4px_12px_-4px_rgba(234,88,12,.5)]" style={{ height: `${(d.sales / max) * 100}%`, minHeight: d.sales ? 2 : 0 }} />
+          <div className="w-1/2 rounded-t-md bg-gradient-to-t from-violet-700 via-violet-500 to-fuchsia-300 opacity-80" style={{ height: `${(d.clicks / maxC) * 100}%`, minHeight: d.clicks ? 2 : 0 }} />
         </div>
       ))}
     </div>
@@ -38,24 +38,24 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <PageHeader title="لوحة المعلومات" desc="جميع الأرقام محسوبة من بيانات المتجر الفعلية (بالدولار الأمريكي)."
         actions={[7, 30, 90, 365].map((d) => <Link key={d} href={`/admin?days=${d}`} className={d === days ? "btn-dark btn-sm" : "btn-ghost btn-sm"}>{d} يوم</Link>)} />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6">
-        <Stat label="إجمالي المبيعات" value={usd(m.sales)} />
-        <Stat label="إجمالي العمولات" value={usd(m.commissions)} hint={`معلقة: ${usd(m.commissionsPending)}`} />
-        <Stat label="صافي الأرباح" value={usd(m.netProfit)} tone={m.netProfit >= 0 ? "up" : "down"} hint="ربح الطلبات + العمولات المؤكدة − الإعلانات" />
-        <Stat label="عدد الطلبات" value={m.orders} />
-        <Stat label="المنتجات المنشورة" value={m.products} hint={pendingReview ? `${pendingReview} بانتظار المراجعة` : undefined} />
-        <Stat label="الموردون النشطون" value={m.suppliers} />
-        <Stat label="الزوار" value={m.visitors} />
-        <Stat label="معدل التحويل" value={pct(m.conversionRate)} />
-        <Stat label="نقرات روابط العمولة" value={m.affiliateClicks} hint={`${pct(m.affiliateCtr)} من الزوار`} />
-        <Stat label="تكاليف الحملات" value={usd(m.adSpend)} />
-        <Stat label="العائد على الاستثمار ROI" value={m.roi == null ? "—" : pct(m.roi)} tone={m.roi != null && m.roi >= 0 ? "up" : "down"} />
-        <Stat label="العائد على الإنفاق ROAS" value={m.roas == null ? "—" : `${m.roas.toFixed(2)}x`} />
-        <Stat label="الطلبات المرتجعة" value={m.returns} />
-        <Stat label="العمولات المستحقة" value={usd(m.commissionsDue)} />
-        <Stat label="العمولات المحصّلة" value={usd(m.commissionsCollected)} />
-        <Stat label="اقتراحات AI" value={pendingAi} hint={<Link href="/admin/ai" className="underline">مراجعة</Link>} />
+        <Stat accent={0} icon="💰" solid label="إجمالي المبيعات" value={usd(m.sales)} />
+        <Stat accent={1} icon="🔗" solid label="إجمالي العمولات" value={usd(m.commissions)} hint={`معلقة: ${usd(m.commissionsPending)}`} />
+        <Stat accent={2} icon="📈" solid label="صافي الأرباح" value={usd(m.netProfit)} tone={m.netProfit >= 0 ? "up" : "down"} hint="ربح الطلبات + العمولات المؤكدة − الإعلانات" />
+        <Stat accent={3} icon="🧾" solid label="عدد الطلبات" value={m.orders} />
+        <Stat accent={4} icon="📦" solid label="المنتجات المنشورة" value={m.products} hint={pendingReview ? `${pendingReview} بانتظار المراجعة` : undefined} />
+        <Stat accent={5} icon="🏭" solid label="الموردون النشطون" value={m.suppliers} />
+        <Stat accent={4} icon="👀" label="الزوار" value={m.visitors} />
+        <Stat accent={0} icon="🎯" label="معدل التحويل" value={pct(m.conversionRate)} />
+        <Stat accent={1} icon="🖱️" label="نقرات روابط العمولة" value={m.affiliateClicks} hint={`${pct(m.affiliateCtr)} من الزوار`} />
+        <Stat accent={3} icon="📣" label="تكاليف الحملات" value={usd(m.adSpend)} />
+        <Stat accent={2} icon="💹" label="العائد على الاستثمار ROI" value={m.roi == null ? "—" : pct(m.roi)} tone={m.roi != null && m.roi >= 0 ? "up" : "down"} />
+        <Stat accent={0} icon="⚡" label="العائد على الإنفاق ROAS" value={m.roas == null ? "—" : `${m.roas.toFixed(2)}x`} />
+        <Stat accent={3} icon="↩️" label="الطلبات المرتجعة" value={m.returns} />
+        <Stat accent={1} icon="⏳" label="العمولات المستحقة" value={usd(m.commissionsDue)} />
+        <Stat accent={2} icon="✅" label="العمولات المحصّلة" value={usd(m.commissionsCollected)} />
+        <Stat accent={5} icon="🤖" label="اقتراحات AI" value={pendingAi} hint={<Link href="/admin/ai" className="underline">مراجعة</Link>} />
       </div>
-      <Panel title="المبيعات (برتقالي) ونقرات العمولة (أزرق) يومياً"><Bars data={series} /></Panel>
+      <Panel title="المبيعات (ذهبي) ونقرات العمولة (بنفسجي) يومياً"><Bars data={series} /></Panel>
       <div className="grid gap-6 xl:grid-cols-3">
         <Panel title="المنتجات الأكثر ربحية">
           <table className="table"><tbody>{m.topProducts.length ? m.topProducts.map((p) => <tr key={p.id}><td><Link className="hover:underline" href={`/admin/products/${p.id}`}>{p.title}</Link></td><td className="text-end font-semibold">{usd(p.profit)}</td></tr>) : <tr><td className="text-ink-400">لا توجد بيانات بعد</td></tr>}</tbody></table>

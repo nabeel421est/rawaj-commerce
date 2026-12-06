@@ -23,7 +23,31 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
   return <div className="card flex flex-col items-center gap-3 p-10 text-center text-ink-500"><div className="text-4xl">🛍️</div><p className="font-semibold">{title}</p>{children}</div>;
 }
 
-export function Stat({ label, value, hint, tone }: { label: string; value: ReactNode; hint?: ReactNode; tone?: "up" | "down" }) {
+export function Stat({ label, value, hint, tone, icon, accent, solid }: { label: string; value: ReactNode; hint?: ReactNode; tone?: "up" | "down"; icon?: ReactNode; accent?: number; solid?: boolean }) {
+  if (accent != null && solid) {
+    return (
+      <div className={cn("stat-card", `stat-${accent % 6}`)}>
+        <div className="relative flex items-start justify-between gap-2">
+          <div className="text-xs font-semibold text-white/85">{label}</div>
+          {icon && <span className="grid h-8 w-8 place-items-center rounded-xl bg-white/20 text-base backdrop-blur">{icon}</span>}
+        </div>
+        <div className="relative mt-2 text-2xl font-extrabold tabular-nums tracking-tight">{value}</div>
+        {hint && <div className="relative mt-1 text-[11px] text-white/80">{hint}</div>}
+      </div>
+    );
+  }
+  if (accent != null) {
+    return (
+      <div className={cn("stat-soft", `stat-${accent % 6}`)}>
+        <div className="flex items-start justify-between gap-2">
+          <div className="text-xs font-medium text-ink-500 dark:text-ink-300">{label}</div>
+          {icon && <span className="stat-chip grid h-8 w-8 shrink-0 place-items-center rounded-xl text-base text-white">{icon}</span>}
+        </div>
+        <div className="mt-1.5 text-2xl font-bold tabular-nums">{value}</div>
+        {hint && <div className={cn("mt-1 text-xs", tone === "up" ? "text-emerald-600" : tone === "down" ? "text-red-600" : "text-ink-400")}>{hint}</div>}
+      </div>
+    );
+  }
   return (
     <div className="card p-4">
       <div className="text-xs font-medium text-ink-500">{label}</div>

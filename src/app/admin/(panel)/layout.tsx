@@ -6,6 +6,7 @@ import { Logo } from "@/components/ui";
 import { ThemeToggle } from "@/components/client/ThemeToggle";
 import { LogoutButton } from "@/components/client/AccountTools";
 import { getSetting } from "@/lib/settings";
+import { NavLinks } from "@/components/admin/NavLinks";
 
 const NAV: [string, string, string, Permission][] = [
   ["/admin", "📊", "لوحة المعلومات", "dashboard.view"],
@@ -28,30 +29,37 @@ const NAV: [string, string, string, Permission][] = [
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const u = await adminGuard();
   const [unread, demo, name] = await Promise.all([db.notification.count({ where: { isRead: false } }), getSetting("store.demoMode"), getSetting("store.name")]);
+  const items = NAV.filter((n) => can(u.role, n[3])).map(([href, icon, label]) => [href, icon, label] as [string, string, string]);
   return (
-    <div className="flex min-h-screen">
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-e border-ink-200 bg-white dark:border-ink-800 dark:bg-ink-900 lg:flex">
-        <div className="p-5"><Link href="/admin"><Logo name={name.ar} /></Link></div>
-        <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 pb-4 text-sm">
-          {NAV.filter((n) => can(u.role, n[3])).map(([href, icon, label]) => <Link key={href} href={href} className="flex items-center gap-3 rounded-xl px-3 py-2 font-medium text-ink-700 hover:bg-ink-100 dark:text-ink-200 dark:hover:bg-ink-800"><span>{icon}</span>{label}</Link>)}
+    <div className="admin-bg flex min-h-screen overflow-x-clip">
+      <aside className="admin-side sticky top-0 hidden h-screen w-[17rem] shrink-0 flex-col lg:flex">
+        <div className="relative px-5 pb-4 pt-6"><Link href="/admin" className="text-white"><Logo name={name.ar} /></Link><div className="mt-1 ps-11 text-[11px] font-medium tracking-wide text-white/45">لوحة الإدارة</div></div>
+        <div className="mx-5 mb-3 h-px bg-gradient-to-l from-transparent via-white/15 to-transparent" />
+        <nav className="relative flex-1 space-y-1 overflow-y-auto px-3 pb-4 text-sm">
+          <NavLinks items={items} />
         </nav>
-        <div className="border-t border-ink-100 p-4 text-xs text-ink-500 dark:border-ink-800">{u.email}<br />{u.role}</div>
+        <div className="relative m-3 rounded-2xl border border-white/10 bg-white/[0.06] p-3 text-xs text-white/70 backdrop-blur">
+          <div className="flex items-center gap-2.5">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-amber-300 via-orange-400 to-rose-500 text-sm font-bold text-white shadow-lg shadow-orange-900/30">{u.email.slice(0, 1).toUpperCase()}</span>
+            <div className="min-w-0"><div className="truncate font-semibold text-white/90" dir="ltr">{u.email}</div><div className="text-[11px] text-amber-200/80">{u.role}</div></div>
+          </div>
+        </div>
       </aside>
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-ink-200 bg-white/90 px-4 backdrop-blur dark:border-ink-800 dark:bg-ink-900/90">
-          <details className="lg:hidden"><summary className="btn-ghost btn-sm cursor-pointer list-none">☰</summary>
-            <nav className="absolute start-2 top-14 z-30 w-64 space-y-0.5 rounded-xl border border-ink-200 bg-white p-2 text-sm shadow-soft dark:border-ink-700 dark:bg-ink-900">{NAV.filter((n) => can(u.role, n[3])).map(([href, icon, label]) => <Link key={href} href={href} className="block rounded-lg px-3 py-2 hover:bg-ink-100 dark:hover:bg-ink-800">{icon} {label}</Link>)}</nav></details>
-          {demo && <span className="badge bg-amber-100 text-amber-800">الوضع التجريبي مفعّل</span>}
-          {!u.totpEnabled && <Link href="/ar/account" className="badge bg-red-100 text-red-700">⚠️ فعّل المصادقة الثنائية لحسابك</Link>}
-          <div className="ms-auto flex items-center gap-2">
-            <Link href="/admin#notifications" className="relative grid h-10 w-10 place-items-center rounded-xl hover:bg-ink-100 dark:hover:bg-ink-800">🔔{unread > 0 && <span className="absolute -top-0.5 end-0 rounded-full bg-red-600 px-1.5 text-[10px] font-bold text-white">{unread}</span>}</Link>
+        <header className="admin-header sticky top-0 z-20 flex h-16 items-center gap-3 px-4 sm:px-6">
+          <details className="relative lg:hidden"><summary className="btn-ghost btn-sm cursor-pointer list-none">☰</summary>
+            <nav className="admin-side absolute start-0 top-12 z-30 w-72 space-y-1 rounded-2xl p-2 text-sm shadow-2xl"><NavLinks items={items} compact /></nav></details>
+          {demo && <span className="badge hidden sm:inline-flex bg-gradient-to-l from-amber-100 to-orange-100 text-amber-800 ring-1 ring-amber-200">الوضع التجريبي مفعّل</span>}
+          {!u.totpEnabled && <Link href="/ar/account" className="badge bg-gradient-to-l from-rose-100 to-red-100 text-red-700 ring-1 ring-red-200" title="فعّل المصادقة الثنائية لحسابك">⚠️ <span className="hidden sm:inline">فعّل المصادقة الثنائية لحسابك</span><span className="sm:hidden">2FA</span></Link>}
+          <div className="ms-auto flex items-center gap-1.5 sm:gap-2">
+            <Link href="/admin#notifications" className="relative grid h-10 w-10 place-items-center rounded-xl transition hover:bg-white/70 dark:hover:bg-white/5">🔔{unread > 0 && <span className="absolute -top-0.5 end-0 rounded-full bg-gradient-to-br from-rose-500 to-red-600 px-1.5 text-[10px] font-bold text-white shadow">{unread}</span>}</Link>
             <ThemeToggle label="الوضع الليلي" />
-            <Link href="/ar/account" className="btn-ghost btn-sm" title="كلمة المرور والتحقق الثنائي">🔑 حسابي</Link>
-            <Link href="/ar" target="_blank" className="btn-ghost btn-sm">عرض المتجر ↗</Link>
+            <Link href="/ar/account" className="btn-ghost btn-sm" title="كلمة المرور والتحقق الثنائي">🔑<span className="hidden sm:inline"> حسابي</span></Link>
+            <Link href="/ar" target="_blank" className="btn-ghost btn-sm" title="عرض المتجر">↗<span className="hidden sm:inline"> عرض المتجر</span></Link>
             <LogoutButton label="خروج" to="/admin/login" />
           </div>
         </header>
-        <main className="p-4 sm:p-6">{children}</main>
+        <main className="admin-main p-4 sm:p-6 lg:p-8">{children}</main>
       </div>
     </div>
   );

@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui";
 export function PageHeader({ title, desc, actions }: { title: string; desc?: ReactNode; actions?: ReactNode }) {
-  return <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-2xl font-bold">{title}</h1>{desc && <p className="mt-1 text-sm text-ink-500">{desc}</p>}</div>{actions && <div className="flex flex-wrap gap-2">{actions}</div>}</div>;
+  return <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><h1 className="admin-title text-2xl font-extrabold tracking-tight sm:text-3xl">{title}</h1>{desc && <p className="mt-1 text-sm text-ink-500">{desc}</p>}</div>{actions && <div className="flex flex-wrap gap-2">{actions}</div>}</div>;
 }
 export function Panel({ title, children, actions, className = "" }: { title?: string; children: ReactNode; actions?: ReactNode; className?: string }) {
-  return <section className={`card p-5 ${className}`}>{(title || actions) && <div className="mb-4 flex items-center justify-between gap-2">{title && <h2 className="font-bold">{title}</h2>}{actions}</div>}{children}</section>;
+  return <section className={`card p-5 ${className}`}>{(title || actions) && <div className="mb-4 flex items-center justify-between gap-2">{title && <h2 className="admin-panel-title">{title}</h2>}{actions}</div>}{children}</section>;
 }
 const TONES: Record<string, "green" | "red" | "amber" | "blue" | "gray"> = {
   CONNECTED: "green", ERROR: "red", NOT_CONFIGURED: "amber", DISABLED: "gray", PUBLISHED: "green", PENDING_REVIEW: "amber", DRAFT: "gray", HIDDEN: "gray", ARCHIVED: "gray",
