@@ -21,11 +21,14 @@ const SCHEDULE: [string, string][] = [
   ["fx.refresh", "0 */6 * * *"],
   ["alerts.price", "15 * * * *"],
   ["ai.dailyReport", "0 4 * * *"], // 07:00 Bahrain
+  ["ai.radar", "0 1,13 * * *"], // twice a day: builds the sales-volume history used for growth
+  ["ai.opportunities", "30 4 * * *"],
+  ["ai.newArrivals", "45 4 * * *"],
 ];
 
 async function main() {
   for (const [name, pattern] of SCHEDULE) {
-    await queue.upsertJobScheduler(`sched:${name}`, { pattern }, { name, data: {} });
+    await queue.upsertJobScheduler(`sched:${name}`, { pattern }, { name, data: { scheduled: true } });
   }
   const worker = new Worker(QUEUE_NAME, async (job) => {
     const t = Date.now();

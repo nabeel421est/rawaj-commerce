@@ -32,6 +32,8 @@ export type NormalizedProduct = {
   inStock: boolean;
   rating?: number;
   ratingCount?: number;
+  /** units sold as reported by the supplier's official API (not estimated) */
+  salesVolume?: number;
   sellerName?: string;
   sellerRating?: number;
   commissionRate?: number;

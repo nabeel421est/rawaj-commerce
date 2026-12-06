@@ -27,3 +27,8 @@ export function orderNumber() {
   const ymd = `${d.getUTCFullYear().toString().slice(2)}${String(d.getUTCMonth() + 1).padStart(2, "0")}${String(d.getUTCDate()).padStart(2, "0")}`;
   return `RW-${ymd}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
 }
+
+/** Normalized storefront search term (lowercase, letters/digits only, max 80 chars). */
+export function normalizeTerm(q: string) {
+  return q.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 80);
+}

@@ -26,13 +26,13 @@ async function call<T>(ctx: AdapterContext, method: string, biz: Record<string, 
   return r.result;
 }
 
-type AliProduct = { product_id: number | string; product_title: string; product_main_image_url: string; product_small_image_urls?: { string: string[] }; product_video_url?: string;
+export type AliProduct = { product_id: number | string; product_title: string; product_main_image_url: string; product_small_image_urls?: { string: string[] }; product_video_url?: string;
   target_sale_price?: string; target_original_price?: string; target_sale_price_currency?: string; sale_price?: string; original_price?: string; sale_price_currency?: string;
   promotion_link?: string; product_detail_url: string; evaluate_rate?: string; lastest_volume?: number; commission_rate?: string; first_level_category_name?: string; second_level_category_name?: string; shop_name?: string };
 
 const FIELDS = "product_id,product_title,product_main_image_url,product_small_image_urls,product_video_url,target_sale_price,target_original_price,target_sale_price_currency,promotion_link,product_detail_url,evaluate_rate,lastest_volume,commission_rate,first_level_category_name,second_level_category_name,shop_name";
 
-function norm(p: AliProduct): NormalizedProduct {
+export function norm(p: AliProduct): NormalizedProduct {
   const rating = num(p.evaluate_rate); // percent positive feedback, e.g. "96.5%"
   return {
     externalId: String(p.product_id), title: p.product_title,
@@ -41,7 +41,7 @@ function norm(p: AliProduct): NormalizedProduct {
     price: num(p.target_sale_price) ?? num(p.sale_price) ?? 0, listPrice: num(p.target_original_price) ?? num(p.original_price),
     currency: p.target_sale_price_currency || p.sale_price_currency || "USD",
     category: [p.first_level_category_name, p.second_level_category_name].filter(Boolean).join(" > ") || undefined,
-    inStock: true, rating: rating ? Math.round((rating / 20) * 10) / 10 : undefined, sellerName: p.shop_name, commissionRate: num(p.commission_rate),
+    inStock: true, rating: rating ? Math.round((rating / 20) * 10) / 10 : undefined, sellerName: p.shop_name, commissionRate: num(p.commission_rate), salesVolume: num(p.lastest_volume),
     sourceUrl: p.product_detail_url, affiliateUrl: p.promotion_link, raw: p,
   };
 }

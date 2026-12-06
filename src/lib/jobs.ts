@@ -27,6 +27,12 @@ export async function runJob(name: string, data: Record<string, unknown> = {}): 
     case "order.track": return trackOpenOrders();
     case "ai.research": return researchProducts({ keywords: data.keywords as string[] | undefined, byUserId: data.userId as string | undefined });
     case "ai.dailyReport": { await suggestPrices().catch(() => 0); return dailyReport(); }
+    case "ai.radar": case "ai.opportunities": case "ai.newArrivals": {
+      const { getSettings } = await import("./settings");
+      if (data.scheduled && !(await getSettings(["ai.agentsAuto"]))["ai.agentsAuto"]) return { skipped: true };
+      const ag = await import("./ai-agents");
+      return name === "ai.radar" ? ag.demandRadar() : name === "ai.opportunities" ? ag.opportunityHunter() : ag.newArrivalsWatch();
+    }
     case "ai.rewrite": return rewriteProduct(String(data.productId));
     case "ai.translate": return syncTranslations(String(data.productId));
     case "import.bulk": {

@@ -617,6 +617,37 @@ model AiSuggestion {
   @@index([kind, status])
 }
 
+// Periodic snapshot of a supplier's best-seller listing (official APIs only) — used to measure demand growth.
+model DemandSnapshot {
+  id         String   @id @default(cuid())
+  supplierId String
+  externalId String
+  title      String
+  image      String?
+  priceUsd   Decimal? @db.Decimal(12, 2)
+  volume     Int? // sales volume reported by the supplier API (e.g. AliExpress lastest_volume)
+  rating     Decimal? @db.Decimal(3, 2)
+  reviews    Int?
+  category   String?
+  keyword    String?
+  capturedAt DateTime @default(now())
+
+  @@index([supplierId, externalId, capturedAt])
+  @@index([capturedAt])
+}
+
+// Storefront search terms (no user identity) — reveals unmet demand.
+model SearchQuery {
+  id        String   @id @default(cuid())
+  term      String
+  locale    String   @db.VarChar(5)
+  results   Int
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([term])
+}
+
 model AiReport {
   id        String   @id @default(cuid())
   type      String   @default("daily")

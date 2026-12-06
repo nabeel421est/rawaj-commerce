@@ -1,5 +1,5 @@
 import { http, num, need } from "./http";
-import { aliSign } from "./aliexpress";
+import { aliSign, norm as normAffiliate, type AliProduct } from "./aliexpress";
 import { AdapterError, type SupplierAdapter, type AdapterContext, type NormalizedProduct, type NormalizedVariant } from "./types";
 import { normalizeSupplierDescription } from "@/lib/supplier-description";
 
@@ -153,7 +153,7 @@ export const aliexpressDsAdapter: SupplierAdapter = {
   docsUrl: "https://openservice.aliexpress.com/doc/api.htm",
   accessNote: "يتطلب تطبيقاً من نوع Drop Shipping في AliExpress Open Platform، ثم تفويض حسابك في AliExpress مرة واحدة من هذه الصفحة. ضع رابط الاستدعاء (Callback URL) في إعدادات التطبيق كما يظهر أدناه.",
   defaultMode: "DROPSHIP",
-  capabilities: ["getProduct", "placeOrder", "trackOrder", "shippingQuote"],
+  capabilities: ["getProduct", "placeOrder", "trackOrder", "shippingQuote", "bestSellers"],
   credentialFields: [
     { key: "appKey", label: "App Key", required: true },
     { key: "appSecret", label: "App Secret", secret: true, required: true },
@@ -162,6 +162,7 @@ export const aliexpressDsAdapter: SupplierAdapter = {
     { key: "shipToCountry", label: "دولة الشحن الافتراضية", default: "BH" },
     { key: "shipFromCountry", label: "الشحن من (CN افتراضياً)", default: "CN" },
     { key: "logisticsService", label: "شركة الشحن المفضلة (اختياري)", help: "اتركه فارغاً لاختيار أرخص شحن مع تتبع تلقائياً" },
+    { key: "feedName", label: "قائمة المنتجات الرائجة (feed)", default: "DS bestseller", help: "اسم القائمة الرسمية في aliexpress.ds.recommend.feed.get التي يستخدمها رادار الطلب" },
     { key: "autoPay", label: "الدفع التلقائي للطلب في AliExpress", type: "select", options: ["false", "true"], default: "false", help: "false = يُنشأ الطلب في حسابك بانتظار دفعك له يدوياً (أكثر أماناً). true = يحاول AliExpress خصم المبلغ من وسيلة الدفع المحفوظة." },
   ],
   matchUrl(u) {
@@ -199,6 +200,24 @@ export const aliexpressDsAdapter: SupplierAdapter = {
       if (f) { p.shippingCost = f.cost; if (f.days) p.deliveryDaysMax = f.days; }
     } catch { /* shipping quote is optional at import time; it is recomputed at order time */ }
     return p;
+  },
+  /** Official recommended feed (aliexpress.ds.recommend.feed.get) sorted by sales volume. No keyword search in this API: keyword filters titles client-side. */
+  async bestSellers(ctx, p) {
+    const country = shipTo(ctx, p.country);
+    const r = await call(ctx, "aliexpress.ds.recommend.feed.get", {
+      feed_name: ctx.config.feedName || "DS bestseller", category_id: p.categoryId, country, target_currency: "USD", target_language: "EN",
+      page_no: p.page || 1, page_size: Math.min(p.pageSize || 50, 50), sort: "volumeDesc",
+    });
+    const res = (r.result || r.resp_result || r) as Json;
+    if (res.rsp_code && String(res.rsp_code) !== "200" && !res.products) throw new AdapterError(`AliExpress: ${res.rsp_code} ${res.rsp_msg || ""}`);
+    const rows = list<AliProduct>((res.products ?? (res.result as Json | undefined)?.products));
+    let items = rows.filter((x) => x && x.product_id).map((x) => {
+      const n = normAffiliate(x);
+      return { ...n, affiliateUrl: undefined, sourceUrl: n.sourceUrl || `https://www.aliexpress.com/item/${x.product_id}.html` };
+    });
+    if (p.keyword) { const k = p.keyword.toLowerCase().split(/\s+/).filter(Boolean); items = items.filter((x) => k.some((w) => x.title.toLowerCase().includes(w))); }
+    const total = num(res.total_record_count);
+    return { items, total, page: p.page || 1, hasMore: total != null ? (p.page || 1) * (p.pageSize || 50) < total : rows.length >= (p.pageSize || 50) };
   },
   async getProducts(ctx, ids) {
     const out: NormalizedProduct[] = [];

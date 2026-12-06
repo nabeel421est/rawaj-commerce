@@ -163,7 +163,16 @@ Base everything ONLY on the data provided; do not invent sales numbers.`,
 export async function applySuggestion(id: string, userId: string | null) {
   const s = await db.aiSuggestion.findUniqueOrThrow({ where: { id } });
   const p = s.payload as Record<string, unknown>;
-  if (s.kind === "product") {
+  const importFromSupplier = async () => {
+    const supplier = await db.supplier.findUniqueOrThrow({ where: { id: String(p.supplierId) } });
+    const full = await getAdapter(supplier.adapter).getProduct?.(contextFor(supplier), String(p.externalId));
+    if (!full) throw new Error("تعذر جلب المنتج من المورد");
+    const res = await importProduct(supplier, full, { publish: true, byUserId: userId, source: "ai" });
+    if (aiEnabled()) await rewriteProduct(res.productId).catch(() => null);
+  };
+  const { applyAgentSuggestion } = await import("./ai-agents");
+  if (await applyAgentSuggestion(s.kind, p, userId, importFromSupplier)) { /* handled by agents */ }
+  else if (s.kind === "product") {
     const supplier = await db.supplier.findUniqueOrThrow({ where: { id: String(p.supplierId) } });
     const adapter = getAdapter(supplier.adapter);
     const full = await adapter.getProduct?.(contextFor(supplier), String(p.externalId));

@@ -42,6 +42,7 @@ function product(i: number, drift = 0): NormalizedProduct {
     images: [1, 2, 3].map((k) => `https://picsum.photos/seed/rawaj-${i}-${k}/800/800`),
     category: cat, price, listPrice: Math.round(price * 1.4 * 100) / 100, currency: "USD", shippingCost: 3 + Math.round(seeded(i) * 5),
     deliveryDaysMin: 7, deliveryDaysMax: 15, stock, inStock: stock > 5, rating: 3.8 + Math.round(seeded(i + 3) * 12) / 10, ratingCount: Math.floor(seeded(i + 9) * 900),
+    salesVolume: Math.floor(seeded(i + 11) * 2000 + (Date.now() / 864e5) * seeded(i + 13) * 3) % 50000,
     sellerName: "Sandbox Supplier (Demo)", commissionRate: 6, sourceUrl: `https://sandbox.rawaj.local/product/${id}`,
     variants: [{ externalId: `${id}-A`, options: { Color: "Black" }, price, stock: Math.floor(stock / 2) }, { externalId: `${id}-B`, options: { Color: "White" }, price, stock: Math.ceil(stock / 2) }],
   };

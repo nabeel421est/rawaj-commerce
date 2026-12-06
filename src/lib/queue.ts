@@ -4,7 +4,8 @@ import { getRedis } from "./redis";
 export const QUEUE_NAME = "rawaj";
 export type JobName =
   | "sync.supplier" | "sync.all" | "links.check" | "fx.refresh" | "order.forward" | "order.track"
-  | "ai.research" | "ai.dailyReport" | "ai.rewrite" | "ai.translate" | "alerts.price" | "import.bulk";
+  | "ai.research" | "ai.dailyReport" | "ai.rewrite" | "ai.translate" | "alerts.price" | "import.bulk"
+  | "ai.radar" | "ai.opportunities" | "ai.newArrivals";
 
 let q: Queue | null = null;
 export function getQueue(): Queue | null {
