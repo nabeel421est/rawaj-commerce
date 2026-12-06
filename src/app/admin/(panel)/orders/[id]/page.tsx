@@ -29,7 +29,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           </dl>
         </Panel>
         <Panel title="عنوان الشحن"><div className="space-y-1 text-sm"><div className="font-semibold">{a.fullName}</div><div dir="ltr" className="text-end">{a.phone}</div><div>{a.line1} {a.line2}</div><div>{a.city} {a.province} {a.postalCode}</div><div>{a.country}</div></div>
-          <div className="mt-4 space-y-1 text-xs">{o.payments.map((p) => <div key={p.id}>💳 {p.provider} {p.method} · {Number(p.amount)} {p.currency} · <StatusBadge s={p.status} /></div>)}</div></Panel>
+          <div className="mt-4 space-y-1 text-xs">{o.payments.map((p) => <div key={p.id}>💳 {p.provider} {p.method} · {Number(p.amount)} {p.currency} · <StatusBadge s={p.status} />{p.status !== "succeeded" && p.raw ? <details className="mt-1"><summary className="cursor-pointer text-ink-400">تفاصيل رد البوابة</summary><pre dir="ltr" className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap rounded bg-ink-50 p-2 text-[11px]">{JSON.stringify(p.raw, null, 2)}</pre></details> : null}</div>)}</div></Panel>
       </div>
       <Panel title="طلبات الموردين والشحن">
         {o.supplierOrders.length ? o.supplierOrders.map((so) => (

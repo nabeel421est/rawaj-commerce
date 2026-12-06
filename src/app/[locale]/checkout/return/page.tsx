@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { storeCtx } from "@/lib/store";
 import { db } from "@/lib/db";
+import type { Prisma } from "@prisma/client";
 import { verifyPayment, type Provider } from "@/lib/payments";
 import { markPaid } from "@/lib/orders";
 import { formatMoney } from "@/lib/money";
@@ -24,6 +25,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           error = locale === "ar" ? "لم يكتمل الدفع" : "Payment not completed";
           const st: Record<string, string> = { DECLINED: "رفض البنك البطاقة", CANCELLED: "تم إلغاء الدفع", ABANDONED: "لم يُستكمل الدفع في صفحة البوابة", FAILED: "فشلت العملية", TIMEDOUT: "انتهت مهلة الدفع", RESTRICTED: "العملية مقيّدة من البوابة", INITIATED: "لم تُستكمل خطوة الدفع بعد", UNKNOWN: "حالة غير معروفة" };
           detail = [v.status && (locale === "ar" ? st[v.status] || v.status : v.status), v.reason].filter(Boolean).join(" · ");
+          // Keep the provider's answer on the payment record so the admin can see why it failed
+          await db.payment.update({ where: { id: pay.id }, data: { status: (v.status || "failed").toLowerCase(), raw: (v.raw ?? { status: v.status, reason: v.reason }) as Prisma.InputJsonValue } }).catch(() => null);
           if (v.paid && v.orderId !== order.id) detail = locale === "ar" ? "الدفع لا يخص هذا الطلب" : "Payment belongs to another order";
         }
       } catch (e) { error = (e as Error).message; }

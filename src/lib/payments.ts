@@ -103,9 +103,10 @@ export async function verifyPayment(provider: Provider, ref: string): Promise<{ 
   }
   if (provider === "tap") {
     const r = await fetch(`https://api.tap.company/v2/charges/${encodeURIComponent(ref)}`, { headers: { Authorization: `Bearer ${process.env.TAP_SECRET_KEY}` } });
-    const j = (await r.json()) as { status?: string; amount: number; currency: string; metadata?: { orderId?: string }; reference?: { transaction?: string }; source?: { payment_method?: string }; response?: { code?: string; message?: string }; errors?: { description?: string }[] };
+    type Resp = { code?: string; message?: string };
+    const j = (await r.json()) as { status?: string; amount: number; currency: string; metadata?: { orderId?: string }; reference?: { transaction?: string }; source?: { id?: string; payment_method?: string; payment_type?: string }; response?: Resp; gateway?: { response?: Resp }; acquirer?: { response?: Resp }; security?: { threeDSecure?: { status?: string } }; activities?: { status?: string; remarks?: string }[]; errors?: { description?: string }[] };
     if (!r.ok) return { paid: false, status: `HTTP ${r.status}`, reason: j.errors?.[0]?.description || "Tap rejected the verification request" };
-    return { paid: j.status === "CAPTURED", orderId: j.metadata?.orderId || j.reference?.transaction, amount: j.amount, currency: j.currency, method: j.source?.payment_method?.toLowerCase(), raw: { id: ref, status: j.status, response: j.response }, status: j.status, reason: [j.response?.code, j.response?.message].filter(Boolean).join(" — ") || undefined };
+    return { paid: j.status === "CAPTURED", orderId: j.metadata?.orderId || j.reference?.transaction, amount: j.amount, currency: j.currency, method: j.source?.payment_method?.toLowerCase(), raw: { id: ref, status: j.status, response: j.response, gateway: j.gateway?.response, acquirer: j.acquirer?.response, source: j.source, threeDSecure: j.security?.threeDSecure?.status, activities: j.activities?.slice(-6) }, status: j.status, reason: [j.response?.code, j.response?.message].filter(Boolean).join(" — ") || undefined };
   }
   const token = await paypalToken();
   const r = await fetch(`${paypalBase()}/v2/checkout/orders/${encodeURIComponent(ref)}/capture`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" } });
