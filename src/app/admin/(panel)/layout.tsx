@@ -46,6 +46,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
           <div className="ms-auto flex items-center gap-2">
             <Link href="/admin#notifications" className="relative grid h-10 w-10 place-items-center rounded-xl hover:bg-ink-100 dark:hover:bg-ink-800">🔔{unread > 0 && <span className="absolute -top-0.5 end-0 rounded-full bg-red-600 px-1.5 text-[10px] font-bold text-white">{unread}</span>}</Link>
             <ThemeToggle label="الوضع الليلي" />
+            <Link href="/ar/account" className="btn-ghost btn-sm" title="كلمة المرور والتحقق الثنائي">🔑 حسابي</Link>
             <Link href="/ar" target="_blank" className="btn-ghost btn-sm">عرض المتجر ↗</Link>
             <LogoutButton label="خروج" to="/admin/login" />
           </div>

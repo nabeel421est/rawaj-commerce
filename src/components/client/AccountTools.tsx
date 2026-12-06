@@ -21,6 +21,22 @@ export function MfaSetup({ enabled, locale }: { enabled: boolean; locale: string
   ) : <button className="btn-ghost" onClick={async () => setData(await api("/api/v1/auth/mfa/setup"))}>{ar ? "تفعيل المصادقة الثنائية (Google Authenticator)" : "Enable 2FA (Authenticator app)"}</button>;
 }
 
+export function ChangePassword({ locale }: { locale: string }) {
+  const ar = locale === "ar";
+  const [current, setCurrent] = useState(""); const [next, setNext] = useState(""); const [busy, setBusy] = useState(false);
+  return (
+    <form className="space-y-2" onSubmit={async (e) => {
+      e.preventDefault(); setBusy(true);
+      try { await api("/api/v1/auth/password", { body: { current, next } }); setCurrent(""); setNext(""); toast(ar ? "تم تغيير كلمة المرور" : "Password changed"); }
+      catch (x) { toast((x as Error).message, "err"); } finally { setBusy(false); }
+    }}>
+      <input className="input" type="password" autoComplete="current-password" required placeholder={ar ? "كلمة المرور الحالية" : "Current password"} value={current} onChange={(e) => setCurrent(e.target.value)} />
+      <input className="input" type="password" autoComplete="new-password" required minLength={10} placeholder={ar ? "كلمة المرور الجديدة (10 أحرف وأرقام على الأقل)" : "New password (10+ chars, letters and digits)"} value={next} onChange={(e) => setNext(e.target.value)} />
+      <button className="btn-ghost" disabled={busy}>{ar ? "تغيير كلمة المرور" : "Change password"}</button>
+    </form>
+  );
+}
+
 export function LogoutButton({ label, to }: { label: string; to: string }) {
   return <button className="btn-ghost" onClick={async () => { await api("/api/v1/auth/logout", { body: {} }); location.href = to; }}>{label}</button>;
 }

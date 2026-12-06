@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { storeCtx } from "@/lib/store";
 import { db } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
-import { MfaSetup, LogoutButton } from "@/components/client/AccountTools";
+import { MfaSetup, LogoutButton, ChangePassword } from "@/components/client/AccountTools";
 import { isStaff } from "@/lib/rbac";
 export const dynamic = "force-dynamic";
 export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
@@ -19,6 +19,7 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
         <div className="card space-y-2 p-5"><div className="text-lg font-bold">{ctx.user.name || ctx.user.email}</div><div className="text-sm text-ink-500">{ctx.user.email}</div>
           <div className="flex flex-wrap gap-2 pt-2">{isStaff(ctx.user.role) && <Link className="btn-dark" href="/admin">لوحة الإدارة</Link>}<LogoutButton label={t.logout} to={`/${locale}`} /></div></div>
         <div className="card space-y-3 p-5"><div className="font-semibold">{t.twoFactor}</div><MfaSetup enabled={ctx.user.totpEnabled} locale={locale} /></div>
+        <div className="card space-y-3 p-5"><div className="font-semibold">🔑 {locale === "ar" ? "كلمة المرور" : "Password"}</div><ChangePassword locale={locale} /></div>
         <div className="card space-y-2 p-5"><div className="font-semibold">🔔 {t.priceAlert}</div>{alerts.length ? alerts.map((a) => <Link key={a.id} className="block text-sm text-brand-600" href={`/${locale}/p/${a.product.slug}`}>{a.product.titleAr || a.product.titleEn}</Link>) : <p className="text-sm text-ink-500">—</p>}</div>
       </div>
       <div className="card p-5 lg:col-span-2">
