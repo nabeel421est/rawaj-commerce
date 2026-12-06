@@ -19,7 +19,7 @@ export function ProductTable({ rows }: { rows: Row[] }) {
       {sel.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 border-b border-ink-100 bg-brand-50 p-3 text-sm dark:border-ink-800 dark:bg-brand-900/20">
           <b>{sel.length} محدد:</b>
-          {[["publish", "نشر"], ["review", "إرجاع للمراجعة"], ["hide", "إخفاء"], ["archive", "أرشفة"], ["rewrite", "🤖 إعادة صياغة وترجمة AI"], ["feature", "مميز"], ["trending", "رائج"]].map(([a, l]) => <button key={a} className="btn-ghost btn-sm" onClick={() => bulk(a)}>{l}</button>)}
+          {[["publish", "نشر"], ["review", "إرجاع للمراجعة"], ["hide", "إخفاء"], ["archive", "أرشفة"], ["rewrite", "🤖 إعادة صياغة وترجمة AI"], ["translate", "🌐 ترجمة الحقول الناقصة"], ["feature", "مميز"], ["trending", "رائج"]].map(([a, l]) => <button key={a} className="btn-ghost btn-sm" onClick={() => bulk(a)}>{l}</button>)}
         </div>
       )}
       <table className="table">

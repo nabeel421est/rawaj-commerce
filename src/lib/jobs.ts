@@ -2,7 +2,7 @@ import { db } from "./db";
 import { syncSupplier, checkLinks, processPriceAlerts } from "./sync";
 import { refreshRates } from "./currency";
 import { forwardToSuppliers, trackOpenOrders } from "./orders";
-import { researchProducts, dailyReport, rewriteProduct, suggestPrices } from "./ai";
+import { researchProducts, dailyReport, rewriteProduct, suggestPrices, syncTranslations } from "./ai";
 import { importProduct } from "./importer";
 import { contextFor } from "./suppliers";
 import { getAdapter } from "@/adapters/registry";
@@ -28,6 +28,7 @@ export async function runJob(name: string, data: Record<string, unknown> = {}): 
     case "ai.research": return researchProducts({ keywords: data.keywords as string[] | undefined, byUserId: data.userId as string | undefined });
     case "ai.dailyReport": { await suggestPrices().catch(() => 0); return dailyReport(); }
     case "ai.rewrite": return rewriteProduct(String(data.productId));
+    case "ai.translate": return syncTranslations(String(data.productId));
     case "import.bulk": {
       const s = await db.supplier.findUniqueOrThrow({ where: { id: String(data.supplierId) } });
       const a = getAdapter(s.adapter); const ctx = contextFor(s);

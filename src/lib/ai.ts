@@ -245,3 +245,51 @@ Never invent order details, prices or policies. If unsure or the customer is ups
   });
   return r.choices[0]?.message?.content || "";
 }
+
+// ── Auto-translation between the Arabic and English content fields ──
+export const BILINGUAL_PAIRS = [["titleEn", "titleAr"], ["descriptionEn", "descriptionAr"], ["seoTitleEn", "seoTitleAr"], ["seoDescEn", "seoDescAr"]] as const;
+type BiField = (typeof BILINGUAL_PAIRS)[number][number];
+type BiValues = Partial<Record<BiField, string | null>>;
+
+/** Faithful translation (not a rewrite) of a set of fields. HTML tags, image tags and URLs are kept as-is. */
+export async function translateFields(src: Record<string, string>, to: "ar" | "en"): Promise<Record<string, string>> {
+  if (!Object.keys(src).length) return {};
+  const lang = to === "ar" ? "natural Modern Standard Arabic" : "clear, natural English";
+  const out = await chatJson<Record<string, string>>(
+    `You translate e-commerce product content into ${lang} for a GCC store.
+Translate faithfully: do not add, remove or invent facts, specs or claims. Keep every HTML tag, attribute, <img> tag and URL exactly as given; translate only human-readable text.
+Keep brand names, model numbers and units as they are. Return a JSON object with exactly the same keys as the input, each value translated.`,
+    JSON.stringify(src),
+  );
+  return Object.fromEntries(Object.keys(src).filter((k) => typeof out[k] === "string" && out[k].trim()).map((k) => [k, out[k]]));
+}
+
+/** Decide which fields to translate in which direction (pure; see syncTranslations). */
+export function planTranslations(cur: BiValues, changed: Set<string>) {
+  const has = (f: BiField) => !!stripHtml(cur[f] || "").trim();
+  const toAr: Record<string, string> = {}, toEn: Record<string, string> = {};
+  for (const [en, ar] of BILINGUAL_PAIRS) {
+    const enCh = changed.has(en), arCh = changed.has(ar);
+    if (has(en) && ((enCh && !arCh) || !has(ar))) toAr[ar] = cur[en]!;
+    else if (has(ar) && ((arCh && !enCh) || !has(en))) toEn[en] = cur[ar]!;
+  }
+  return { toAr, toEn };
+}
+
+/**
+ * Fill/sync the other language of each content pair.
+ * - A side that changed in this save (and whose partner did not) is translated into its partner, overwriting it.
+ * - A side that is empty while its partner has text is filled.
+ * Returns the fields that were written.
+ */
+export async function syncTranslations(productId: string, changed: Set<string> = new Set()) {
+  const p = await db.product.findUniqueOrThrow({ where: { id: productId } });
+  const cur: BiValues = { titleEn: p.titleEn, titleAr: p.titleAr, descriptionEn: normalizeSupplierDescription(p.descriptionEn), descriptionAr: normalizeSupplierDescription(p.descriptionAr), seoTitleEn: p.seoTitleEn, seoTitleAr: p.seoTitleAr, seoDescEn: p.seoDescEn, seoDescAr: p.seoDescAr };
+  const { toAr, toEn } = planTranslations(cur, changed);
+  const [a, e] = await Promise.all([translateFields(toAr, "ar"), translateFields(toEn, "en")]);
+  const data: BiValues = { ...a, ...e };
+  // Store the cleaned-up supplier description too, so the admin editor shows readable HTML instead of raw JSON.
+  if (p.descriptionEn && cur.descriptionEn !== p.descriptionEn && !data.descriptionEn) data.descriptionEn = cur.descriptionEn;
+  if (Object.keys(data).length) await db.product.update({ where: { id: productId }, data: data as Prisma.ProductUpdateInput });
+  return data;
+}

@@ -6,6 +6,7 @@ import { pricingContext, priceOffer } from "@/lib/catalog";
 import { PageHeader, Panel, StatusBadge, usd, dt } from "@/components/admin/ui";
 import { JsonForm, ActionButton } from "@/components/admin/Actions";
 import { aiEnabled } from "@/lib/ai";
+import { normalizeSupplierDescription } from "@/lib/supplier-description";
 export const dynamic = "force-dynamic";
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
@@ -20,7 +21,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <PageHeader title={p.titleAr || p.titleEn} desc={<span className="flex items-center gap-2"><StatusBadge s={p.status} /> {p.isDemo && "منتج تجريبي"} · آخر تحديث {dt(p.updatedAt)}</span>}
         actions={<>
           {p.status === "PUBLISHED" && <Link className="btn-ghost" target="_blank" href={`/ar/p/${p.slug}`}>عرض ↗</Link>}
-          {aiEnabled() ? <ActionButton url={`/api/v1/admin/products/${p.id}/rewrite`} label="🤖 إعادة صياغة + ترجمة + SEO" className="btn-ghost" /> : <span className="text-xs text-ink-400">أضف OPENAI_API_KEY لتفعيل الكتابة بالذكاء الاصطناعي</span>}
+          {aiEnabled() ? <ActionButton url={`/api/v1/admin/products/${p.id}/rewrite`} label="🤖 إعادة صياغة + ترجمة + SEO" className="btn-ghost" /> : <span className="text-xs text-ink-400">أضف OPENAI_API_KEY لتفعيل الترجمة التلقائية والكتابة بالذكاء الاصطناعي</span>}
           {p.status !== "PUBLISHED" ? <ActionButton url={`/api/v1/admin/products/${p.id}`} method="PATCH" body={{ status: "PUBLISHED" }} label="نشر" className="btn-primary" /> : <ActionButton url={`/api/v1/admin/products/${p.id}`} method="PATCH" body={{ status: "HIDDEN" }} label="إخفاء" className="btn-ghost" />}
           <ActionButton url={`/api/v1/admin/products/${p.id}`} method="DELETE" label="حذف" className="btn-danger" confirm="حذف المنتج؟ (يُؤرشف إن كان له طلبات)" />
         </>} />
@@ -44,7 +45,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         </table></div>
       </Panel>
       <Panel title="المحتوى و SEO">
-        <JsonForm url={`/api/v1/admin/products/${p.id}`} method="PATCH" initial={{ ...p, categoryId: p.categoryId || "" }} wrapId="productEdit" fields={[
+        <JsonForm url={`/api/v1/admin/products/${p.id}`} method="PATCH" initial={{ ...p, descriptionEn: normalizeSupplierDescription(p.descriptionEn), descriptionAr: normalizeSupplierDescription(p.descriptionAr), categoryId: p.categoryId || "" }} wrapId="productEdit" fields={[
           { name: "titleAr", label: "الاسم (عربي)" }, { name: "titleEn", label: "الاسم (English)", dir: "ltr", required: true },
           { name: "descriptionAr", label: "الوصف (عربي - HTML)", type: "textarea" }, { name: "descriptionEn", label: "Description (English - HTML)", type: "textarea", dir: "ltr" },
           { name: "seoTitleAr", label: "عنوان SEO عربي" }, { name: "seoTitleEn", label: "SEO title", dir: "ltr" }, { name: "seoDescAr", label: "وصف SEO عربي" }, { name: "seoDescEn", label: "SEO description", dir: "ltr" },

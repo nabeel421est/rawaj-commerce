@@ -3,6 +3,7 @@ import { db } from "./db";
 import { dedupeKey, slugify, similarity } from "./text";
 import { getSetting } from "./settings";
 import type { NormalizedProduct } from "@/adapters/types";
+import { normalizeSupplierDescription } from "./supplier-description";
 
 export type ImportOptions = { categoryId?: string | null; publish?: boolean; byUserId?: string | null; source?: string };
 export type ImportOutcome = { productId: string; offerId: string; created: boolean; duplicateOf?: string; status: string };
@@ -61,13 +62,14 @@ export async function importProduct(supplier: Supplier, p: NormalizedProduct, op
     const categoryId = opts.categoryId ?? (await matchCategory(p.category));
     const product = await db.product.create({
       data: {
-        slug: await uniqueSlug(p.title.replace(/^\[DEMO\]\s*/, "")), titleEn: p.title, originalDescription: p.description, descriptionEn: p.description,
+        slug: await uniqueSlug(p.title.replace(/^\[DEMO\]\s*/, "")), titleEn: p.title, originalDescription: p.description, descriptionEn: normalizeSupplierDescription(p.description) || null,
         specs: p.specs as Prisma.InputJsonValue | undefined, images: p.images.slice(0, 12), videos: p.videos ?? [], brand: p.brand, categoryId,
         status: autoPublish ? "PUBLISHED" : "PENDING_REVIEW", isDemo: supplier.isDemo, dedupeKey: key,
         ratingAvg: p.rating, ratingCount: p.ratingCount ?? 0, countries: supplier.countries,
       },
     });
     productId = product.id;
+    await queueTranslation(productId);
   }
 
   const offer = await db.offer.create({ data: { ...offerData, productId, supplierId: supplier.id, externalId: p.externalId, type: offerType } });
@@ -76,6 +78,17 @@ export async function importProduct(supplier: Supplier, p: NormalizedProduct, op
     await db.variant.createMany({ data: p.variants.slice(0, 100).map((v) => ({ productId: productId!, offerId: offer.id, externalId: v.externalId, sku: v.sku, options: v.options, image: v.image, supplierPrice: v.price, stock: v.stock })) });
   }
   return { productId, offerId: offer.id, created: !duplicateOf, duplicateOf, status: duplicateOf ? "merged" : autoPublish ? "published" : "pending_review" };
+}
+
+/** Arabic copy is produced automatically after import (background job; inline when Redis is absent). */
+async function queueTranslation(productId: string) {
+  if (!process.env.OPENAI_API_KEY) return;
+  try {
+    const { enqueue } = await import("./queue");
+    if (await enqueue("ai.translate", { productId })) return;
+    const { syncTranslations } = await import("./ai");
+    await syncTranslations(productId);
+  } catch { /* translation is best-effort; the product stays importable */ }
 }
 
 export async function defaultPublish() { return !!(await getSetting("ai.autoPublish")); }

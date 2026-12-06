@@ -45,7 +45,11 @@ export function JsonForm({ fields, initial = {}, url, method = "POST", submitLab
         else out[f.name] = v === "" ? (f.required ? "" : null) : v;
       }
       const r = await api(url, { method, body: wrapId ? WRAPPERS[wrapId](out, wrapCtx) : out });
-      toast("تم الحفظ ✓"); onDone?.(r); router.refresh();
+      const res = (r ?? {}) as { translated?: Record<string, unknown>; translateError?: string };
+      const tr = res.translated && typeof res.translated === "object" ? Object.keys(res.translated).filter((k) => fields.some((f) => f.name === k)) : [];
+      if (tr.length) setVals((v) => ({ ...v, ...Object.fromEntries(tr.map((k) => [k, String(res.translated![k] ?? "")])) }));
+      if (res.translateError) toast(res.translateError, "err"); else toast(tr.length ? `تم الحفظ ✓ وتُرجم ${tr.length} حقل تلقائياً` : "تم الحفظ ✓");
+      onDone?.(r); router.refresh();
       if (resetOnDone) setVals(Object.fromEntries(fields.map((f) => [f.name, f.type === "checkbox" ? false : ""])));
     } catch (er) { toast((er as Error).message, "err"); } finally { setBusy(false); }
   };
