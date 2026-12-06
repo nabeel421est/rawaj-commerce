@@ -17,7 +17,13 @@ function sameOrigin(req: NextRequest) {
   if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return true;
   const origin = req.headers.get("origin");
   if (!origin) return true; // non-browser clients (mobile apps) — they authenticate with bearer tokens / no cookies
-  try { return new URL(origin).host === req.headers.get("host"); } catch { return false; }
+  try {
+    const o = new URL(origin).host;
+    // Behind a proxy (Railway, Codespaces, Nginx) the public host arrives in x-forwarded-host; APP_URL is the configured public origin.
+    const allowed = [req.headers.get("host"), req.headers.get("x-forwarded-host")?.split(",")[0].trim()];
+    if (process.env.APP_URL) allowed.push(new URL(process.env.APP_URL).host);
+    return allowed.includes(o);
+  } catch { return false; }
 }
 
 type Handler<C> = (req: NextRequest, ctx: C) => Promise<Response>;

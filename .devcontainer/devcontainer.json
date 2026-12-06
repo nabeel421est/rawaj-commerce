@@ -1,0 +1,12 @@
+{
+  "name": "Rawaj preview",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspaces/rawaj-commerce",
+  "forwardPorts": [3000],
+  "portsAttributes": { "3000": { "label": "Rawaj store", "onAutoForward": "openBrowser" } },
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "postStartCommand": "bash .devcontainer/start.sh",
+  "postAttachCommand": "cat .devcontainer/WELCOME.txt 2>/dev/null || true",
+  "hostRequirements": { "cpus": 2, "memory": "4gb" }
+}
