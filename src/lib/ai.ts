@@ -10,23 +10,45 @@ import { getRates } from "./currency";
 import { convert } from "./money";
 import { importProduct } from "./importer";
 import { normalizeSupplierDescription } from "@/lib/supplier-description";
+import { UserFacingErrorLite } from "./errors";
 
 let client: OpenAI | null | undefined;
 export function aiEnabled() { return !!process.env.OPENAI_API_KEY; }
 function ai() {
   if (client === undefined) client = process.env.OPENAI_API_KEY ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY }) : null;
-  if (!client) throw new Error("الذكاء الاصطناعي غير مفعّل — أضف OPENAI_API_KEY في ملف البيئة");
+  if (!client) throw new UserFacingErrorLite("الذكاء الاصطناعي غير مفعّل — أضف OPENAI_API_KEY في متغيرات البيئة");
   return client;
 }
 const model = () => process.env.OPENAI_MODEL || "gpt-5-mini";
 
+/** Turn OpenAI API failures into a message the admin can act on (shown in the dashboard). */
+export function openAiErrorMessage(e: unknown): string {
+  const err = e as { status?: number; code?: string; type?: string; message?: string; name?: string };
+  const detail = err.message ? ` (${String(err.message).slice(0, 200)})` : "";
+  if (err.status === 401) return "مفتاح OpenAI غير صحيح أو ملغى — تأكد من قيمة OPENAI_API_KEY في Railway" + detail;
+  if (err.status === 429 && (err.code === "insufficient_quota" || /quota|billing/i.test(err.message || ""))) return "لا يوجد رصيد في حساب OpenAI — أضف رصيداً من platform.openai.com ← Billing" + detail;
+  if (err.status === 429) return "تم تجاوز حد الطلبات في OpenAI — حاول بعد دقيقة" + detail;
+  if (err.status === 404 || err.code === "model_not_found") return `النموذج ${model()} غير متاح لحسابك — غيّر OPENAI_MODEL (مثلاً gpt-4o-mini)` + detail;
+  if (err.status === 403) return "حساب OpenAI لا يملك صلاحية لهذا النموذج أو المنطقة" + detail;
+  if (err.status === 400) return "رفضت OpenAI الطلب" + detail;
+  if (err.name === "APIConnectionTimeoutError" || /timeout/i.test(err.message || "")) return "انتهت مهلة الاتصال بـ OpenAI — حاول مرة أخرى";
+  if (err.name === "SyntaxError") return "ردّ الذكاء الاصطناعي لم يكن بصيغة صحيحة — حاول مرة أخرى";
+  return "فشل الاتصال بـ OpenAI" + detail;
+}
+
 export async function chatJson<T>(system: string, user: string | OpenAI.Chat.ChatCompletionContentPart[]): Promise<T> {
-  const r = await ai().chat.completions.create({
-    model: model(), response_format: { type: "json_object" },
-    messages: [{ role: "system", content: system + "\nRespond with a single valid JSON object only." }, { role: "user", content: user }],
-  });
-  const text = r.choices[0]?.message?.content || "{}";
-  return JSON.parse(text) as T;
+  try {
+    const r = await ai().chat.completions.create({
+      model: model(), response_format: { type: "json_object" },
+      messages: [{ role: "system", content: system + "\nRespond with a single valid JSON object only." }, { role: "user", content: user }],
+    });
+    const text = r.choices[0]?.message?.content || "{}";
+    return JSON.parse(text) as T;
+  } catch (e) {
+    if (e instanceof UserFacingErrorLite) throw e;
+    console.error("[ai] OpenAI call failed", e);
+    throw new UserFacingErrorLite(openAiErrorMessage(e));
+  }
 }
 
 // ── Product content: rewrite, translate (AR/EN), SEO ──

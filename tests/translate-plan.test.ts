@@ -26,3 +26,12 @@ describe("planTranslations", () => {
     expect(planTranslations({ descriptionEn: '<p><img src="https://x/a.jpg" /></p>', descriptionAr: "" }, new Set()).toAr).toEqual({});
   });
 });
+
+import { openAiErrorMessage } from "@/lib/ai";
+describe("openAiErrorMessage", () => {
+  it("explains common OpenAI failures in Arabic", () => {
+    expect(openAiErrorMessage({ status: 401, message: "Incorrect API key" })).toContain("مفتاح OpenAI غير صحيح");
+    expect(openAiErrorMessage({ status: 429, code: "insufficient_quota", message: "You exceeded your current quota" })).toContain("رصيد");
+    expect(openAiErrorMessage({ status: 404, code: "model_not_found" })).toContain("OPENAI_MODEL");
+  });
+});
