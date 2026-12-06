@@ -1,14 +1,22 @@
 import type { Supplier } from "@prisma/client";
 import { db } from "./db";
-import { decryptJson } from "./crypto";
+import { decryptJson, encryptJson } from "./crypto";
 import { getAdapter } from "@/adapters/registry";
 import type { AdapterContext } from "@/adapters/types";
 
 export function contextFor(s: Supplier): AdapterContext {
+  const credentials = decryptJson<Record<string, string>>(s.credentialsEnc) ?? {};
   return {
-    credentials: decryptJson<Record<string, string>>(s.credentialsEnc) ?? {},
+    credentials,
     config: (s.config as Record<string, string>) ?? {},
     affiliateId: s.affiliateId,
+    async saveCredentials(patch) {
+      // re-read so concurrent edits by an admin are not overwritten
+      const fresh = await db.supplier.findUnique({ where: { id: s.id }, select: { credentialsEnc: true } });
+      const merged = { ...(decryptJson<Record<string, string>>(fresh?.credentialsEnc) ?? {}), ...patch };
+      await db.supplier.update({ where: { id: s.id }, data: { credentialsEnc: encryptJson(merged) } });
+      Object.assign(credentials, patch);
+    },
   };
 }
 

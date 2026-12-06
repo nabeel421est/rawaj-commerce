@@ -39,7 +39,7 @@ describe("feed parsing", () => {
 
 describe("URL detection", () => {
   it.each([
-    ["https://www.aliexpress.com/item/1005006123456789.html?spm=x", "aliexpress", "1005006123456789"],
+    ["https://www.aliexpress.com/item/1005006123456789.html?spm=x", "aliexpress_ds", "1005006123456789"],
     ["https://www.amazon.ae/Some-Name/dp/B0ABCDEF12/ref=x", "amazon", "B0ABCDEF12"],
     ["https://www.ebay.com/itm/123456789012", "ebay", "v1|123456789012|0"],
     ["https://www.walmart.com/ip/Thing/123456", "walmart", "123456"],

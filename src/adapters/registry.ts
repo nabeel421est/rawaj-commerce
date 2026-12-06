@@ -1,6 +1,7 @@
 import type { SupplierAdapter, AdapterContext } from "./types";
 import { cjAdapter } from "./cjdropshipping";
 import { aliexpressAdapter } from "./aliexpress";
+import { aliexpressDsAdapter } from "./aliexpress-ds";
 import { amazonAdapter } from "./amazon";
 import { ebayAdapter } from "./ebay";
 import { walmartAdapter } from "./walmart";
@@ -11,7 +12,7 @@ import { sandboxAdapter } from "./sandbox";
 
 /** Register new adapters here. */
 export const ADAPTERS: Record<string, SupplierAdapter> = Object.fromEntries(
-  [cjAdapter, aliexpressAdapter, amazonAdapter, ebayAdapter, walmartAdapter, etsyAdapter, shopifyAdapter, feedAdapter, sandboxAdapter].map((a) => [a.key, a]),
+  [cjAdapter, aliexpressDsAdapter, aliexpressAdapter, amazonAdapter, ebayAdapter, walmartAdapter, etsyAdapter, shopifyAdapter, feedAdapter, sandboxAdapter].map((a) => [a.key, a]),
 );
 
 export function getAdapter(key: string): SupplierAdapter {
@@ -44,13 +45,19 @@ export async function affiliateUrlFor(adapter: SupplierAdapter, ctx: AdapterCont
 
 /** Find which adapter recognizes a product URL. */
 export function detectFromUrl(raw: string): { adapter: SupplierAdapter; externalId: string } | null {
+  return detectAllFromUrl(raw)[0] ?? null;
+}
+
+/** Every adapter that recognizes the URL (e.g. AliExpress links match both the Dropshipping and Affiliate adapters). */
+export function detectAllFromUrl(raw: string): { adapter: SupplierAdapter; externalId: string }[] {
   let u: URL;
-  try { u = new URL(raw); } catch { return null; }
+  try { u = new URL(raw); } catch { return []; }
+  const out: { adapter: SupplierAdapter; externalId: string }[] = [];
   for (const a of Object.values(ADAPTERS)) {
     const id = a.matchUrl?.(u);
-    if (id) return { adapter: a, externalId: id };
+    if (id) out.push({ adapter: a, externalId: id });
   }
-  return null;
+  return out;
 }
 
 /** Platforms without an open product API — handled through the feed adapter + affiliate networks. */

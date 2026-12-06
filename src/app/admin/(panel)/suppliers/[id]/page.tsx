@@ -5,8 +5,10 @@ import { getAdapter } from "@/adapters/registry";
 import { decryptJson, mask } from "@/lib/crypto";
 import { PageHeader, Panel, StatusBadge, dt } from "@/components/admin/ui";
 import { JsonForm, ActionButton } from "@/components/admin/Actions";
+import { contextFor } from "@/lib/suppliers";
+import { oauthRedirectUri } from "@/lib/oauth-state";
 export const dynamic = "force-dynamic";
-export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ oauth_ok?: string; oauth_error?: string }> }) {
   await adminGuard("suppliers.manage");
   const { id } = await params;
   const s = await db.supplier.findUnique({ where: { id } }); if (!s) notFound();
@@ -17,8 +19,12 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     db.offer.groupBy({ by: ["inStock", "linkStatus"], where: { supplierId: id }, _count: true }),
   ]);
   const cfg = s.config as Record<string, string>;
+  const sp = await searchParams;
+  const oauth = a.oauth ? a.oauth.status(contextFor(s)) : null;
   return (
     <div className="space-y-6">
+      {sp.oauth_ok && <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">✓ {sp.oauth_ok}</div>}
+      {sp.oauth_error && <div className="rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">✗ {sp.oauth_error}</div>}
       <PageHeader title={s.name} desc={<span className="flex flex-wrap items-center gap-2"><StatusBadge s={s.status} /> {s.statusMessage} · {a.name}</span>} actions={<>
         <ActionButton url={`/api/v1/admin/suppliers/${s.id}/test`} label="🔌 اختبار الاتصال" className="btn-dark" />
         <ActionButton url={`/api/v1/admin/suppliers/${s.id}/sync`} label="🔄 مزامنة الآن" className="btn-ghost" />
@@ -26,6 +32,20 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         <ActionButton url={`/api/v1/admin/suppliers/${s.id}`} method="DELETE" label="حذف" className="btn-danger" confirm="حذف المورد وجميع عروضه؟" />
       </>} />
       <div className="flex flex-wrap gap-2 text-xs">{stats.map((x, i) => <span key={i} className="badge bg-ink-100 dark:bg-ink-800">{x.inStock ? "متوفر" : "غير متوفر"} / رابط {x.linkStatus}: {x._count}</span>)}</div>
+      {oauth && (
+        <Panel title="🔑 تفويض الحساب (OAuth)">
+          <div className="space-y-3 text-sm">
+            <p><StatusBadge s={oauth.connected ? "CONNECTED" : "NOT_CONFIGURED"} /> {oauth.message}</p>
+            <ol className="list-decimal space-y-1 ps-5 text-xs text-ink-600 dark:text-ink-300">
+              <li>احفظ App Key وApp Secret أدناه أولاً.</li>
+              <li>في إعدادات تطبيقك لدى المورد ضع رابط الاستدعاء (Callback URL) التالي كما هو:
+                <code dir="ltr" className="mt-1 block select-all break-all rounded bg-ink-100 p-2 dark:bg-ink-800">{oauthRedirectUri()}</code></li>
+              <li>اضغط الزر وسجّل الدخول بحسابك ووافق على التفويض. ستعود إلى هذه الصفحة تلقائياً.</li>
+            </ol>
+            {creds.appKey ? <a className="btn-primary inline-block" href={`/api/v1/admin/suppliers/${s.id}/oauth`}>{oauth.connected ? "إعادة التفويض" : "تفويض الحساب الآن"}</a> : <p className="text-xs text-amber-600">أدخل App Key وApp Secret واحفظهما قبل التفويض.</p>}
+          </div>
+        </Panel>
+      )}
       <div className="grid gap-6 xl:grid-cols-2">
         <Panel title="🔐 بيانات API (مشفرة)">
           <p className="mb-3 text-xs text-ink-500">{a.accessNote} <a className="text-brand-600" href={a.docsUrl} target="_blank" rel="noopener">التوثيق الرسمي ↗</a></p>

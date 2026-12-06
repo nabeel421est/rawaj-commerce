@@ -2,12 +2,13 @@ import { createHmac } from "node:crypto";
 import { http, num, need } from "./http";
 import { AdapterError, type SupplierAdapter, type AdapterContext, type NormalizedProduct } from "./types";
 
-// AliExpress Open Platform — Affiliate API. Docs: https://openservice.aliexpress.com/doc/api.htm
+// AliExpress Open Platform — Affiliate API (app category "Affiliates"). For "Drop Shipping" apps see aliexpress-ds.ts. Docs: https://openservice.aliexpress.com/doc/api.htm
 const GATEWAY = "https://api-sg.aliexpress.com/sync";
 
 /** System-interface signature: HMAC-SHA256 over sorted key+value pairs, uppercase hex. Exported for tests. */
-export function aliSign(params: Record<string, string>, secret: string) {
-  const base = Object.keys(params).filter((k) => k !== "sign").sort().map((k) => k + params[k]).join("");
+export function aliSign(params: Record<string, string>, secret: string, apiPath = "") {
+  // /rest system APIs (e.g. /auth/token/create) prefix the API path to the sorted key+value string
+  const base = apiPath + Object.keys(params).filter((k) => k !== "sign").sort().map((k) => k + params[k]).join("");
   return createHmac("sha256", secret).update(base, "utf8").digest("hex").toUpperCase();
 }
 

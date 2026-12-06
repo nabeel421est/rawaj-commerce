@@ -136,6 +136,7 @@ export async function forwardToSuppliers(orderId: string) {
       });
       await db.supplierOrder.create({ data: { orderId, supplierId: sid, externalOrderId: res.externalOrderId, status: "submitted", costUsd: res.costUsd, raw: res.raw as Prisma.InputJsonValue } });
       await db.syncLog.create({ data: { supplierId: sid, type: "order_forward", status: "success", message: `${order.number} → ${res.externalOrderId}`, finishedAt: new Date() } });
+      if (res.status === "awaiting_payment") await notify("order", `ادفع طلب ${order.number} في ${supplier.name}`, `تم إنشاء الطلب ${res.externalOrderId} لدى المورد وينتظر الدفع من حسابك قبل الشحن`, `/admin/orders/${orderId}`);
     } catch (e) {
       allSent = false;
       await db.supplierOrder.create({ data: { orderId, supplierId: sid, status: "failed", error: (e as Error).message } });

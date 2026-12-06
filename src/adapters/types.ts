@@ -57,6 +57,8 @@ export type AdapterContext = {
   credentials: Record<string, string>;
   config: Record<string, string>;
   affiliateId?: string | null;
+  /** Persists updated credentials (e.g. refreshed OAuth tokens). Provided by the platform for saved suppliers. */
+  saveCredentials?(patch: Record<string, string>): Promise<void>;
 };
 
 export interface SupplierAdapter {
@@ -82,6 +84,13 @@ export interface SupplierAdapter {
   placeOrder?(ctx: AdapterContext, o: OrderRequest): Promise<OrderResult>;
   trackOrder?(ctx: AdapterContext, externalOrderId: string): Promise<TrackingResult>;
   listCategories?(ctx: AdapterContext): Promise<{ id: string; name: string }[]>;
+  /** OAuth (seller/buyer authorization) — adapters that need a user token implement these. */
+  oauth?: {
+    authorizeUrl(ctx: AdapterContext, redirectUri: string, state: string): string;
+    exchangeCode(ctx: AdapterContext, code: string, redirectUri: string): Promise<Record<string, string>>;
+    /** Human-readable token status for the admin page */
+    status(ctx: AdapterContext): { connected: boolean; message: string };
+  };
 }
 
 export class AdapterError extends Error {
