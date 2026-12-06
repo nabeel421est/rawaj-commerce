@@ -62,7 +62,7 @@ export const aliexpressAdapter: SupplierAdapter = {
   configFields: [{ key: "shipToCountry", label: "دولة الشحن الافتراضية", default: "BH" }],
   matchUrl(u) {
     if (!/aliexpress\.(com|us|ru)$|aliexpress\.[a-z.]+$/.test(u.hostname)) return null;
-    return u.pathname.match(/\/item\/(\d+)\.html/)?.[1] ?? null;
+    return u.pathname.match(/\/(?:item|i)\/(\d{6,})\.html/)?.[1] ?? u.searchParams.get("productId")?.match(/^\d{6,}$/)?.[0] ?? null;
   },
   async testConnection(ctx) {
     await call(ctx, "aliexpress.affiliate.product.query", { ...common(ctx), keywords: "phone", page_size: 1, fields: "product_id" });

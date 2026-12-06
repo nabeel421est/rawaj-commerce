@@ -3,8 +3,15 @@ import { detectFromUrl, FEED_ONLY_PLATFORMS, getAdapter } from "@/adapters/regis
 import { contextFor, assertUsable } from "./suppliers";
 import { importProduct } from "./importer";
 import { aiEnabled, rewriteProduct } from "./ai";
+import { extractUrl, isShortLink, resolveShortLink } from "./short-links";
 
-export async function importByUrl(url: string, opts: { publish?: boolean; categoryId?: string | null; rewrite?: boolean; userId?: string }) {
+export async function importByUrl(input: string, opts: { publish?: boolean; categoryId?: string | null; rewrite?: boolean; userId?: string }) {
+  let url = extractUrl(input);
+  if (!url) throw new Error("لم أجد رابطاً في النص. الصق رابط المنتج (يبدأ بـ https://)");
+  if (isShortLink(new URL(url))) {
+    try { url = await resolveShortLink(url); }
+    catch { throw new Error("تعذّر فتح الرابط المختصر. افتح المنتج في المتصفح وانسخ الرابط الكامل من شريط العنوان"); }
+  }
   const host = (() => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } })();
   const hit = detectFromUrl(url);
   if (!hit) {
@@ -17,7 +24,7 @@ export async function importByUrl(url: string, opts: { publish?: boolean; catego
       return importProduct(feed, p, opts);
     }
     const known = FEED_ONLY_PLATFORMS.find((x) => x.domains.some((d) => host.endsWith(d)));
-    throw new Error(known ? `${known.name} لا يوفر API عامة للمنتجات. اربطه كمورد من نوع Feed عبر ${known.network} ثم أعد المحاولة.` : "لم يتم التعرف على المتجر من الرابط");
+    throw new Error(known ? `${known.name} لا يوفر API عامة للمنتجات. اربطه كمورد من نوع Feed عبر ${known.network} ثم أعد المحاولة.` : `لم يتم التعرف على المتجر من الرابط (${host || "رابط غير صالح"}). المدعوم: AliExpress وAmazon وeBay وWalmart وEtsy وCJdropshipping، أو مورد Feed مضاف لهذا النطاق.`);
   }
   const supplier = await db.supplier.findFirst({ where: { adapter: hit.adapter.key, isActive: true, status: "CONNECTED" } }) ?? await db.supplier.findFirst({ where: { adapter: hit.adapter.key } });
   if (!supplier) throw new Error(`لا يوجد مورد ${hit.adapter.name} مضاف. أضفه من صفحة الموردين واربطه أولاً.`);
