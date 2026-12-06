@@ -1,0 +1,11 @@
+node_modules
+.next
+.env
+.env.local
+*.log
+coverage
+backups/*.sql.gz
+next-env.d.ts
+tsconfig.tsbuildinfo
+dump.rdb
+!backups/.gitkeep
