@@ -9,6 +9,7 @@ import { computeSalePrice } from "./pricing";
 import { getRates } from "./currency";
 import { convert } from "./money";
 import { importProduct } from "./importer";
+import { normalizeSupplierDescription } from "@/lib/supplier-description";
 
 let client: OpenAI | null | undefined;
 export function aiEnabled() { return !!process.env.OPENAI_API_KEY; }
@@ -33,7 +34,7 @@ export type ProductCopy = { titleAr: string; titleEn: string; descriptionAr: str
 
 export async function rewriteProduct(productId: string, apply = true) {
   const p = await db.product.findUniqueOrThrow({ where: { id: productId }, include: { category: true } });
-  const source = stripHtml(p.originalDescription || p.descriptionEn || "").slice(0, 4000);
+  const source = stripHtml(normalizeSupplierDescription(p.originalDescription || p.descriptionEn || "")).slice(0, 4000);
   const copy = await chatJson<ProductCopy>(
     `You are a senior e-commerce copywriter for a GCC-focused store (Bahrain, Saudi, UAE, Kuwait, Qatar, Oman).
 Rewrite the product content in original wording (never copy supplier text verbatim), accurate to the facts given — never invent specs, certifications, warranties or claims.

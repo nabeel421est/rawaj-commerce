@@ -27,5 +27,6 @@ body { @apply bg-ink-50 text-ink-900 antialiased dark:bg-ink-950 dark:text-ink-1
   .prose-rw h2 { @apply mb-2 mt-5 text-lg font-bold; }
   .prose-rw h3 { @apply mb-2 mt-4 font-bold; }
   .prose-rw a { @apply text-brand-600 underline; }
+  .prose-rw img { @apply mx-auto h-auto max-w-full rounded-lg; }
 }
 .scrollbar-none::-webkit-scrollbar { display: none; }

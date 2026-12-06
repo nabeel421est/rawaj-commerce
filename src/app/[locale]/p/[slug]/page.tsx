@@ -9,6 +9,7 @@ import { Badge, Stars } from "@/components/ui";
 import { AddToCart, WishlistButton, PriceAlertForm, ReviewForm } from "@/components/client/ProductActions";
 import { listProducts } from "@/lib/listing";
 import { ProductGrid } from "@/components/store/ProductCard";
+import { normalizeSupplierDescription } from "@/lib/supplier-description";
 
 export const dynamic = "force-dynamic";
 
@@ -50,12 +51,12 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
   const best = offers[0];
   const dropship = offers.find((o) => o.x.type === "DROPSHIP" && o.x.inStock);
   const title = (locale === "ar" ? p.titleAr : null) || p.titleEn;
-  const desc = (locale === "ar" ? p.descriptionAr : p.descriptionEn) || p.descriptionEn || p.descriptionAr || "";
+  const desc = normalizeSupplierDescription((locale === "ar" ? p.descriptionAr : p.descriptionEn) || p.descriptionEn || p.descriptionAr || "");
   const wished = ctx.user ? !!(await db.wishlistItem.findUnique({ where: { userId_productId: { userId: ctx.user.id, productId: p.id } } })) : false;
   const history = best ? await db.priceHistory.findMany({ where: { offerId: best.raw.id }, orderBy: { createdAt: "asc" }, take: 60 }) : [];
   const related = p.category ? await listProducts({ category: p.category.slug, pageSize: 5 }, currency, locale, ctx.country) : null;
   const specs = (p.specs as Record<string, string> | null) ?? {};
-  const days = (a: number | null, b: number | null) => (a || b ? `${a ?? "?"}–${b ?? "?"} ${t.days}` : "—");
+  const days = (a: number | null, b: number | null) => (a && b ? `${a}–${b} ${t.days}` : b ? `≤ ${b} ${t.days}` : a ? `${a}+ ${t.days}` : "—");
 
   const jsonLd = {
     "@context": "https://schema.org", "@type": "Product", name: title, image: p.images.slice(0, 5), brand: p.brand ? { "@type": "Brand", name: p.brand } : undefined, sku: p.id,

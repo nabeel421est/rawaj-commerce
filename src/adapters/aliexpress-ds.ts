@@ -1,6 +1,7 @@
 import { http, num, need } from "./http";
 import { aliSign } from "./aliexpress";
 import { AdapterError, type SupplierAdapter, type AdapterContext, type NormalizedProduct, type NormalizedVariant } from "./types";
+import { normalizeSupplierDescription } from "@/lib/supplier-description";
 
 /**
  * AliExpress Open Platform — Dropshipping API (app category "Drop Shipping").
@@ -114,7 +115,7 @@ export function normalizeDsProduct(r: Json, id: string): NormalizedProduct {
   const specs = Object.fromEntries(list<Json>(r.ae_item_properties).slice(0, 30).map((a) => [String(a.attr_name), String(a.attr_value)]));
   const days = num(logistics.delivery_time);
   return {
-    externalId: String(base.product_id || id), title: String(base.subject || ""), description: String(base.mobile_detail || base.detail || "") || undefined,
+    externalId: String(base.product_id || id), title: String(base.subject || ""), description: normalizeSupplierDescription(String(base.detail || base.mobile_detail || "")) || undefined,
     specs: Object.keys(specs).length ? specs : undefined, images, videos,
     price: prices.length ? Math.min(...prices) : 0, currency: String(skus[0]?.currency_code || base.currency_code || "USD"),
     stock, inStock: stock == null ? true : stock > 0, rating: rating && rating <= 5 ? rating : undefined, ratingCount: num(base.evaluation_count),
