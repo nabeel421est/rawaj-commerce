@@ -10,6 +10,13 @@ import { CURRENCY_DECIMALS } from "./money";
  * - Tap Payments: BENEFIT, BenefitPay, mada, KNET, Apple Pay, cards (GCC)
  * - PayPal Orders v2
  */
+/** Tap expects { country_code: "973", number: "33334444" }; omit the phone when it cannot be split reliably. */
+export function tapPhone(raw?: string | null) {
+  const d = String(raw || "").replace(/[^\d+]/g, "").replace(/^00/, "+");
+  const m = d.match(/^\+(973|966|971|965|974|968|20|962|1|44)(\d{6,12})$/);
+  return m ? { country_code: m[1], number: m[2] } : undefined;
+}
+
 export type Provider = "stripe" | "tap" | "paypal";
 
 export async function availableProviders(currency: string): Promise<Provider[]> {
@@ -57,7 +64,7 @@ export async function startPayment(order: Order, provider: Provider, locale: str
       body: JSON.stringify({
         amount: Number(order.total), currency: order.currency, threeDSecure: true, save_card: false, description: `Order ${order.number}`,
         reference: { transaction: order.id, order: order.number }, metadata: { orderId: order.id },
-        customer: { first_name: addr.fullName || "Customer", email: order.email, phone: order.phone ? { country_code: "", number: order.phone } : undefined },
+        customer: { first_name: addr.fullName || "Customer", email: order.email, phone: tapPhone(order.phone) },
         source: { id: (cfg["payments.tapMethods"] as string[])[0] || "src_all" },
         post: { url: `${base}/api/v1/webhooks/tap` }, redirect: { url: success },
       }),
