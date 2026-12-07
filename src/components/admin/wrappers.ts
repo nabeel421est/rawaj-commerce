@@ -9,6 +9,7 @@ const orUndef = (x: unknown) => (x === "" || x === null ? undefined : x);
 
 export const WRAPPERS = {
   aiResearch: (v: V) => ({ action: "research", keywords: v.keywords }),
+  translateSettings: (v: V) => ({ values: { "translate.provider": v.provider, "translate.monthlyCharLimit": v.limit } }),
   aiSettings: (v: V) => ({ values: { "ai.autoPublish": v.auto, "ai.targetCountries": v.countries, "ai.minMarginPercent": v.margin, "ai.dailyReport": v.daily, "ai.agentsAuto": v.agents, "ai.radarKeywords": v.radarKw, "ai.maxPromoPercent": v.promo } }),
   orderShipment: (v: V, c: C) => ({
     supplierOrder: { id: c.supplierOrderId, ...Object.fromEntries(Object.entries(v).filter(([, x]) => x != null)) },

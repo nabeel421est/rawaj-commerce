@@ -1,9 +1,10 @@
 import { adminGuard } from "@/lib/admin";
 import { db } from "@/lib/db";
 import { aiEnabled } from "@/lib/ai";
+import { availableProviders, currentProvider, usageThisMonth, PROVIDER_LABEL } from "@/lib/translate";
 import { getSettings } from "@/lib/settings";
 import { PageHeader, Panel, StatusBadge, dt, KpiStrip, G } from "@/components/admin/ui";
-import { Radar, Crosshair, PackagePlus, TrendingUp, Lightbulb, CircleCheckBig, CircleX, FileText, Rocket, ShieldCheck, Sparkles, BadgeDollarSign, FolderTree, Megaphone, FileChartColumn } from "lucide-react";
+import { Languages, Radar, Crosshair, PackagePlus, TrendingUp, Lightbulb, CircleCheckBig, CircleX, FileText, Rocket, ShieldCheck, Sparkles, BadgeDollarSign, FolderTree, Megaphone, FileChartColumn } from "lucide-react";
 import { ActionButton, JsonForm } from "@/components/admin/Actions";
 export const dynamic = "force-dynamic";
 const KIND: Record<string, string> = { demand: "📡 طلب عالمي مرتفع", unmet_search: "🔎 بحث بلا نتائج", cart_recovery: "🛒 سلات متروكة", price_drop: "📉 انخفاض سعر لمنتج مراقَب", conversion: "👀 يُشاهد ولا يُباع", new_hot: "🔥 منتج جديد مطلوب", new_cold: "🧊 منتج جديد بلا زيارات", product: "🛒 منتج مقترح", price: "💲 سعر مقترح", campaign: "📣 حملة مقترحة", supplier_warning: "⚠️ مورد/بائع منخفض التقييم", category: "🗂 تصنيف مقترح" };
@@ -17,7 +18,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   const [sugs, reports, s, sc] = await Promise.all([
     db.aiSuggestion.findMany({ where: { status, ...kindFilter }, orderBy: { createdAt: "desc" }, take: 100 }),
     db.aiReport.findMany({ orderBy: { createdAt: "desc" }, take: 8 }),
-    getSettings(["ai.autoPublish", "ai.targetCountries", "ai.minMarginPercent", "ai.dailyReport", "ai.agentsAuto", "ai.radarKeywords", "ai.maxPromoPercent"]),
+    getSettings(["ai.autoPublish", "ai.targetCountries", "ai.minMarginPercent", "ai.dailyReport", "ai.agentsAuto", "ai.radarKeywords", "ai.maxPromoPercent", "translate.provider", "translate.monthlyCharLimit"]),
     db.aiSuggestion.groupBy({ by: ["status"], _count: { _all: true } }),
   ]);
   const [agentPending, lastRuns, radarTop, searches14] = await Promise.all([
@@ -26,6 +27,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
     db.demandSnapshot.findMany({ where: { capturedAt: { gte: new Date(Date.now() - 2 * 864e5) } }, orderBy: [{ volume: { sort: "desc", nulls: "last" } }], take: 40, select: { supplierId: true, externalId: true, title: true, image: true, volume: true, priceUsd: true, rating: true } }),
     db.searchQuery.count({ where: { createdAt: { gte: new Date(Date.now() - 14 * 864e5) } } }),
   ]);
+  const [tProv, tUse] = await Promise.all([currentProvider(), usageThisMonth()]); const tAvail = availableProviders();
   const pend = (kinds: string[]) => agentPending.filter((x) => kinds.includes(x.kind)).reduce((a, x) => a + x._count._all, 0);
   const last = (t: string) => lastRuns.find((r) => r.type === t)?.createdAt;
   const seen = new Set<string>(); const radar = radarTop.filter((r) => { const k = `${r.supplierId}:${r.externalId}`; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 8);
@@ -37,7 +39,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   const n = (st: string) => sc.find((x) => x.status === st)?._count._all ?? 0;
   return (
     <div className="space-y-6">
-      <PageHeader icon="ai" title="وكيل الذكاء الاصطناعي للتجارة" desc={aiEnabled() ? "يعمل على بيانات حقيقية من الموردين المتصلين فقط. كل اقتراح يمكن اعتماده أو رفضه." : "⚠️ OPENAI_API_KEY غير مضبوط: يعمل البحث بترتيب حسابي بسيط (الهامش × التقييم)، وتتعطل الكتابة والترجمة والحملات."} />
+      <PageHeader icon="ai" title="وكيل الذكاء الاصطناعي للتجارة" desc={aiEnabled() ? "يعمل على بيانات حقيقية من الموردين المتصلين فقط. كل اقتراح يمكن اعتماده أو رفضه." : "⚠️ OPENAI_API_KEY غير مضبوط: يعمل البحث بترتيب حسابي بسيط (الهامش × التقييم)، وتتعطل إعادة الكتابة ونصوص الحملات. الترجمة تعمل عبر Google أو Azure."} />
       <KpiStrip items={[
         { label: "اقتراحات بانتظار القرار", value: n("pending"), icon: Lightbulb, grad: G.gold, href: "?status=pending" },
         { label: "اقتراحات معتمدة", value: n("applied"), icon: CircleCheckBig, grad: G.green, href: "?status=applied" },
@@ -66,6 +68,23 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
           ))}
         </div>
       </section>
+      <Panel icon={<Languages className="h-[22px] w-[22px]" />} accent={1} title="الترجمة التلقائية (عربي ↔ إنجليزي)" desc="تُترجم الحقول تلقائياً عند الاستيراد وعند كل حفظ. Google وAzure لهما حصة شهرية مجانية، والحد أدناه يوقف الترجمة قبل تجاوزها حتى لا تُحاسب.">
+        <div className="grid gap-4 md:grid-cols-3">
+          <div className="gw-card space-y-1 text-sm">
+            <div className="text-xs text-ink-500">الخدمة المستخدمة الآن</div>
+            <div className="text-base font-extrabold">{tProv ? PROVIDER_LABEL[tProv] : "غير مفعّلة"}</div>
+            <div className="text-xs text-ink-500">مفاتيح موجودة: {tAvail.length ? tAvail.map((p) => PROVIDER_LABEL[p]).join("، ") : "لا شيء"}</div>
+          </div>
+          <div className="gw-card space-y-2 text-sm">
+            <div className="text-xs text-ink-500">الاستهلاك هذا الشهر</div>
+            <div className="text-base font-extrabold">{tUse.used.toLocaleString("en")} / {tUse.limit.toLocaleString("en")} حرف</div>
+            <div className="h-2 overflow-hidden rounded-full bg-ink-100 dark:bg-ink-800"><div className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500" style={{ width: `${Math.min(100, tUse.limit ? (tUse.used / tUse.limit) * 100 : 0)}%` }} /></div>
+            {tProv === "openai" && <div className="text-xs text-amber-600">OpenAI مدفوع ولا يُحتسب ضمن هذا الحد.</div>}
+          </div>
+          <JsonForm url="/api/v1/admin/settings" method="PUT" wrapId="translateSettings" initial={{ provider: s["translate.provider"], limit: s["translate.monthlyCharLimit"] }}
+            fields={[{ name: "provider", label: "مزود الترجمة", type: "select", options: [["auto", "تلقائي (المجاني أولاً)"], ["google", "Google Cloud Translation"], ["azure", "Microsoft Azure Translator"], ["openai", "OpenAI (مدفوع)"]], full: true }, { name: "limit", label: "الحد الشهري (حرف)", type: "number", full: true }]} />
+        </div>
+      </Panel>
       {radar.length > 0 && (
         <Panel icon={<TrendingUp className="h-[22px] w-[22px]" />} accent={3} title="الأعلى مبيعاً الآن لدى الموردين" desc="أرقام المبيعات كما تُرجعها واجهات الموردين الرسمية في آخر فحص (48 ساعة).">
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

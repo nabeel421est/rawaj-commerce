@@ -5,7 +5,8 @@ import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { can } from "@/lib/rbac";
 import { AuthError } from "@/lib/auth";
-import { aiEnabled, syncTranslations, BILINGUAL_PAIRS } from "@/lib/ai";
+import { syncTranslations, BILINGUAL_PAIRS } from "@/lib/ai";
+import { translationEnabled } from "@/lib/translate";
 type C = { params: Promise<{ id: string }> };
 const schema = z.object({
   titleAr: z.string().max(300).nullable(), titleEn: z.string().min(1).max(300), descriptionAr: z.string().max(50000).nullable(), descriptionEn: z.string().max(50000).nullable(),
@@ -22,7 +23,7 @@ export const PATCH = route<C>(async (req, { params }) => {
   const changed = new Set(BILINGUAL_PAIRS.flat().filter((k) => k in b && norm(b[k]) !== norm(before[k])));
   await db.product.update({ where: { id }, data: b });
   await audit(u.id, "product.update", "product", id, { fields: Object.keys(b) });
-  if (!aiEnabled() || !BILINGUAL_PAIRS.flat().some((k) => k in b)) return ok({ translated: {} });
+  if (!translationEnabled() || !BILINGUAL_PAIRS.flat().some((k) => k in b)) return ok({ translated: {} });
   try {
     const translated = await syncTranslations(id, changed);
     return ok({ translated });

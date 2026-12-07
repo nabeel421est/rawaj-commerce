@@ -82,7 +82,8 @@ export async function importProduct(supplier: Supplier, p: NormalizedProduct, op
 
 /** Arabic copy is produced automatically after import (background job; inline when Redis is absent). */
 async function queueTranslation(productId: string) {
-  if (!process.env.OPENAI_API_KEY) return;
+  const { translationEnabled } = await import("./translate");
+  if (!translationEnabled()) return;
   try {
     const { enqueue } = await import("./queue");
     if (await enqueue("ai.translate", { productId })) return;

@@ -299,6 +299,10 @@ type BiValues = Partial<Record<BiField, string | null>>;
 /** Faithful translation (not a rewrite) of a set of fields. HTML tags, image tags and URLs are kept as-is. */
 export async function translateFields(src: Record<string, string>, to: "ar" | "en"): Promise<Record<string, string>> {
   if (!Object.keys(src).length) return {};
+  const { currentProvider, translateWithProvider } = await import("./translate");
+  const provider = await currentProvider();
+  if (!provider) throw new UserFacingErrorLite("لا توجد خدمة ترجمة مفعّلة. أضف GOOGLE_TRANSLATE_API_KEY أو AZURE_TRANSLATOR_KEY في Railway.");
+  if (provider !== "openai") return translateWithProvider(provider, src, to);
   const lang = to === "ar" ? "natural Modern Standard Arabic" : "clear, natural English";
   const out = await chatJson<Record<string, string>>(
     `You translate e-commerce product content into ${lang} for a GCC store.

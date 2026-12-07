@@ -27,7 +27,10 @@ export const DEFAULT_SETTINGS = {
   "ai.minMarginPercent": 25,
   "ai.agentsAuto": true, // run demand radar / opportunity hunter / new-arrivals watch on schedule
   "ai.radarKeywords": ["smart watch", "abaya", "oud perfume", "kitchen gadgets", "car accessories"],
-  "ai.maxPromoPercent": 10, // max discount the opportunity hunter may propose
+  "ai.maxPromoPercent": 10,
+  "translate.provider": "auto", // auto | google | azure | openai
+  "translate.monthlyCharLimit": 450000, // stop before the free tier is exceeded (Google: 500k, Azure F0: 2M)
+  "translate.usage": { month: "", chars: 0 }, // max discount the opportunity hunter may propose
   "payments.enabled": { stripe: false, tap: false, paypal: false },
   "payments.tapMethods": ["src_all"], // Tap source ids: src_all, src_bh.benefit, src_apple_pay ...
   "marketing.pixels": { metaPixelId: "", tiktokPixelId: "", ga4Id: "", googleAdsId: "", snapPixelId: "" },
