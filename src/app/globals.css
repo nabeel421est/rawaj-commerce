@@ -188,3 +188,5 @@ body { @apply bg-ink-50 text-ink-900 antialiased dark:bg-ink-950 dark:text-ink-1
   -webkit-mask-composite: xor; mask-composite: exclude; opacity: 0; transition: opacity .25s;
 }
 .pcard:hover::after { opacity: 1; }
+
+@keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }

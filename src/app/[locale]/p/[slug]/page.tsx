@@ -1,3 +1,4 @@
+import { ProductGallery } from "@/components/client/ProductGallery";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -71,8 +72,7 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
       {p.isDemo && <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200">⚠️ {t.demoNotice}</div>}
       <div className="grid gap-8 lg:grid-cols-2">
         <div className="space-y-3">
-          <div className="card aspect-square overflow-hidden">{p.images[0] && <img src={p.images[0]} alt={title} className="h-full w-full object-contain" />}</div>
-          <div className="scrollbar-none flex gap-2 overflow-x-auto">{p.images.slice(1, 10).map((src) => <img key={src} src={src} alt="" loading="lazy" className="h-20 w-20 shrink-0 rounded-xl border border-ink-200 object-cover dark:border-ink-800" />)}</div>
+          <ProductGallery images={p.images} alt={title} />
           {p.videos.length > 0 && <video src={p.videos[0]} controls className="w-full rounded-2xl" preload="none" />}
         </div>
         <div className="space-y-5">
