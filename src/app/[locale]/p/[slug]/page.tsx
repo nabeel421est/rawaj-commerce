@@ -70,8 +70,8 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <nav className="mb-4 text-xs text-ink-500"><Link href={`/${locale}`}>{ctx.storeName}</Link>{p.category && <> / <Link href={`/${locale}/c/${p.category.slug}`}>{locale === "ar" ? p.category.nameAr : p.category.nameEn}</Link></>}</nav>
       {p.isDemo && <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200">⚠️ {t.demoNotice}</div>}
-      <div className="grid gap-8 lg:grid-cols-2">
-        <div className="space-y-3">
+      <div className="grid gap-8 lg:grid-cols-2 [&>*]:min-w-0">
+        <div className="min-w-0 space-y-3">
           <ProductGallery images={p.images} alt={title} />
           {p.videos.length > 0 && <video src={p.videos[0]} controls className="w-full rounded-2xl" preload="none" />}
         </div>

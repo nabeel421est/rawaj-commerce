@@ -11,10 +11,16 @@ export function ProductGallery({ images, alt }: { images: string[]; alt: string 
   const go = (n: number) => {
     const next = (n + list.length) % list.length;
     setI(next);
-    thumbs.current?.children[next]?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    // Scroll only the thumbnail strip (scrollIntoView would also scroll the page sideways on mobile).
+    const box = thumbs.current, el = box?.children[next] as HTMLElement | undefined;
+    if (box && el) {
+      const target = el.offsetLeft - (box.clientWidth - el.clientWidth) / 2;
+      const rtl = getComputedStyle(box).direction === "rtl";
+      box.scrollTo({ left: rtl ? target - (box.scrollWidth - box.clientWidth) : target, behavior: "smooth" });
+    }
   };
   return (
-    <div className="space-y-3">
+    <div className="w-full min-w-0 max-w-full space-y-3">
       <div
         className="card group relative aspect-square overflow-hidden"
         onTouchStart={(e) => { touch.current = e.touches[0].clientX; }}
@@ -34,7 +40,7 @@ export function ProductGallery({ images, alt }: { images: string[]; alt: string 
         )}
       </div>
       {list.length > 1 && (
-        <div ref={thumbs} className="scrollbar-none flex gap-2 overflow-x-auto pb-1">
+        <div ref={thumbs} className="scrollbar-none relative flex w-full max-w-full gap-2 overflow-x-auto overscroll-x-contain pb-1">
           {list.map((src, k) => (
             <button key={src} type="button" onClick={() => go(k)} aria-label={`image ${k + 1}`} aria-current={k === i}
               className={`h-20 w-20 shrink-0 overflow-hidden rounded-xl border-2 transition ${k === i ? "border-fuchsia-500 shadow-md shadow-fuchsia-500/30" : "border-ink-200 opacity-75 hover:opacity-100 dark:border-ink-800"}`}>
