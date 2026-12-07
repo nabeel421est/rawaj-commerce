@@ -7,6 +7,7 @@ import { ThemeToggle } from "@/components/client/ThemeToggle";
 import { LogoutButton } from "@/components/client/AccountTools";
 import { getSetting } from "@/lib/settings";
 import { NavLinks } from "@/components/admin/NavLinks";
+import { MobileMenu } from "@/components/admin/MobileMenu";
 import type { IconName } from "@/components/admin/icons";
 import { Bell, KeyRound, ExternalLink } from "lucide-react";
 
@@ -49,8 +50,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       </aside>
       <div className="min-w-0 flex-1">
         <header className="admin-header sticky top-0 z-20 flex h-16 items-center gap-3 px-4 sm:px-6">
-          <details className="relative lg:hidden"><summary className="btn-ghost btn-sm cursor-pointer list-none">☰</summary>
-            <nav className="admin-side absolute start-0 top-12 z-30 max-h-[75vh] w-72 space-y-1 overflow-y-auto rounded-2xl p-2 text-sm shadow-2xl"><NavLinks items={items} compact /></nav></details>
+          <MobileMenu items={items} />
           {demo && <span className="badge hidden sm:inline-flex bg-gradient-to-l from-amber-100 to-orange-100 text-amber-800 ring-1 ring-amber-200">الوضع التجريبي مفعّل</span>}
           {!u.totpEnabled && <Link href="/ar/account" className="badge bg-gradient-to-l from-rose-100 to-red-100 text-red-700 ring-1 ring-red-200" title="فعّل المصادقة الثنائية لحسابك">⚠️ <span className="hidden sm:inline">فعّل المصادقة الثنائية لحسابك</span><span className="sm:hidden">2FA</span></Link>}
           <div className="ms-auto flex items-center gap-1.5 sm:gap-2">
