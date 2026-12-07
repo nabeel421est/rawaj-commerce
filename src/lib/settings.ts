@@ -28,6 +28,9 @@ export const DEFAULT_SETTINGS = {
   "ai.agentsAuto": true, // run demand radar / opportunity hunter / new-arrivals watch on schedule
   "ai.radarKeywords": ["smart watch", "abaya", "oud perfume", "kitchen gadgets", "car accessories"],
   "ai.maxPromoPercent": 10,
+  "ai.autoDiscover": true, // import high-demand products as unpublished drafts on schedule
+  "ai.discoverPerRun": 10,
+  "ai.discoverMinScore": 40,
   "translate.provider": "auto", // auto | google | azure | openai
   "translate.monthlyCharLimit": 450000, // stop before the free tier is exceeded (Google: 500k, Azure F0: 2M)
   "translate.usage": { month: "", chars: 0 }, // max discount the opportunity hunter may propose

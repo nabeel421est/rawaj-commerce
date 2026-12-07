@@ -24,6 +24,7 @@ const SCHEDULE: [string, string][] = [
   ["ai.radar", "0 1,13 * * *"], // twice a day: builds the sales-volume history used for growth
   ["ai.opportunities", "30 4 * * *"],
   ["ai.newArrivals", "45 4 * * *"],
+  ["ai.discover", "15 2 * * *"], // 05:15 Bahrain: new drafts waiting for review every morning
 ];
 
 async function main() {

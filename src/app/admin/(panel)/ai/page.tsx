@@ -4,26 +4,26 @@ import { aiEnabled } from "@/lib/ai";
 import { availableProviders, currentProvider, usageThisMonth, PROVIDER_LABEL } from "@/lib/translate";
 import { getSettings } from "@/lib/settings";
 import { PageHeader, Panel, StatusBadge, dt, KpiStrip, G } from "@/components/admin/ui";
-import { Languages, Radar, Crosshair, PackagePlus, TrendingUp, Lightbulb, CircleCheckBig, CircleX, FileText, Rocket, ShieldCheck, Sparkles, BadgeDollarSign, FolderTree, Megaphone, FileChartColumn } from "lucide-react";
+import { Magnet, Languages, Radar, Crosshair, PackagePlus, TrendingUp, Lightbulb, CircleCheckBig, CircleX, FileText, Rocket, ShieldCheck, Sparkles, BadgeDollarSign, FolderTree, Megaphone, FileChartColumn } from "lucide-react";
 import { ActionButton, JsonForm } from "@/components/admin/Actions";
 export const dynamic = "force-dynamic";
-const KIND: Record<string, string> = { demand: "📡 طلب عالمي مرتفع", unmet_search: "🔎 بحث بلا نتائج", cart_recovery: "🛒 سلات متروكة", price_drop: "📉 انخفاض سعر لمنتج مراقَب", conversion: "👀 يُشاهد ولا يُباع", new_hot: "🔥 منتج جديد مطلوب", new_cold: "🧊 منتج جديد بلا زيارات", product: "🛒 منتج مقترح", price: "💲 سعر مقترح", campaign: "📣 حملة مقترحة", supplier_warning: "⚠️ مورد/بائع منخفض التقييم", category: "🗂 تصنيف مقترح" };
-const APPROVE: Record<string, string> = { product: "اعتماد واستيراد", demand: "اعتماد (استيراد أو إبراز)", unmet_search: "ابحث لي عنه", cart_recovery: "أنشئ كوبون ومسودة تذكير", price_drop: "إبراز ومسودة إشعار", conversion: "حسّن الوصف والسعر", new_hot: "إبراز ومسودة إشعار", new_cold: "حسّن SEO وأبرزه" };
-const REPORT: Record<string, string> = { daily: "📄 التقرير اليومي", radar: "📡 رادار الطلب العالمي", opportunities: "🎯 صائد الفرص", new_arrivals: "🆕 متابعة المنتجات الجديدة" };
+const KIND: Record<string, string> = { discovered: "🧲 منتج مكتشف (مسودة)", demand: "📡 طلب عالمي مرتفع", unmet_search: "🔎 بحث بلا نتائج", cart_recovery: "🛒 سلات متروكة", price_drop: "📉 انخفاض سعر لمنتج مراقَب", conversion: "👀 يُشاهد ولا يُباع", new_hot: "🔥 منتج جديد مطلوب", new_cold: "🧊 منتج جديد بلا زيارات", product: "🛒 منتج مقترح", price: "💲 سعر مقترح", campaign: "📣 حملة مقترحة", supplier_warning: "⚠️ مورد/بائع منخفض التقييم", category: "🗂 تصنيف مقترح" };
+const APPROVE: Record<string, string> = { discovered: "اعتماد ونشر", product: "اعتماد واستيراد", demand: "اعتماد (استيراد أو إبراز)", unmet_search: "ابحث لي عنه", cart_recovery: "أنشئ كوبون ومسودة تذكير", price_drop: "إبراز ومسودة إشعار", conversion: "حسّن الوصف والسعر", new_hot: "إبراز ومسودة إشعار", new_cold: "حسّن SEO وأبرزه" };
+const REPORT: Record<string, string> = { discover: "🧲 اكتشاف المنتجات التلقائي", daily: "📄 التقرير اليومي", radar: "📡 رادار الطلب العالمي", opportunities: "🎯 صائد الفرص", new_arrivals: "🆕 متابعة المنتجات الجديدة" };
 export default async function Page({ searchParams }: { searchParams: Promise<{ status?: string; agent?: string }> }) {
   await adminGuard("ai.run");
   const sp = await searchParams; const status = sp.status || "pending";
-  const agentKinds: Record<string, string[]> = { radar: ["demand"], opps: ["unmet_search", "cart_recovery", "price_drop", "conversion"], fresh: ["new_hot", "new_cold"] };
+  const agentKinds: Record<string, string[]> = { discover: ["discovered"], radar: ["demand"], opps: ["unmet_search", "cart_recovery", "price_drop", "conversion"], fresh: ["new_hot", "new_cold"] };
   const kindFilter = sp.agent && agentKinds[sp.agent] ? { kind: { in: agentKinds[sp.agent] } } : {};
   const [sugs, reports, s, sc] = await Promise.all([
     db.aiSuggestion.findMany({ where: { status, ...kindFilter }, orderBy: { createdAt: "desc" }, take: 100 }),
     db.aiReport.findMany({ orderBy: { createdAt: "desc" }, take: 8 }),
-    getSettings(["ai.autoPublish", "ai.targetCountries", "ai.minMarginPercent", "ai.dailyReport", "ai.agentsAuto", "ai.radarKeywords", "ai.maxPromoPercent", "translate.provider", "translate.monthlyCharLimit"]),
+    getSettings(["ai.autoPublish", "ai.targetCountries", "ai.minMarginPercent", "ai.dailyReport", "ai.agentsAuto", "ai.radarKeywords", "ai.maxPromoPercent", "ai.autoDiscover", "ai.discoverPerRun", "ai.discoverMinScore", "translate.provider", "translate.monthlyCharLimit"]),
     db.aiSuggestion.groupBy({ by: ["status"], _count: { _all: true } }),
   ]);
   const [agentPending, lastRuns, radarTop, searches14] = await Promise.all([
     db.aiSuggestion.groupBy({ by: ["kind"], where: { status: "pending" }, _count: { _all: true } }),
-    db.aiReport.findMany({ where: { type: { in: ["radar", "opportunities", "new_arrivals"] } }, orderBy: { createdAt: "desc" }, distinct: ["type"], select: { type: true, createdAt: true } }),
+    db.aiReport.findMany({ where: { type: { in: ["radar", "opportunities", "new_arrivals", "discover"] } }, orderBy: { createdAt: "desc" }, distinct: ["type"], select: { type: true, createdAt: true } }),
     db.demandSnapshot.findMany({ where: { capturedAt: { gte: new Date(Date.now() - 2 * 864e5) } }, orderBy: [{ volume: { sort: "desc", nulls: "last" } }], take: 40, select: { supplierId: true, externalId: true, title: true, image: true, volume: true, priceUsd: true, rating: true } }),
     db.searchQuery.count({ where: { createdAt: { gte: new Date(Date.now() - 14 * 864e5) } } }),
   ]);
@@ -32,6 +32,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   const last = (t: string) => lastRuns.find((r) => r.type === t)?.createdAt;
   const seen = new Set<string>(); const radar = radarTop.filter((r) => { const k = `${r.supplierId}:${r.externalId}`; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 8);
   const agents = [
+    { id: "discover", action: "discover", report: "discover", Icon: Magnet, grad: "from-fuchsia-500 via-purple-600 to-indigo-600", title: "اكتشاف واستيراد تلقائي", desc: "يفحص الموردين المضافين كل صباح ويستورد المنتجات الأعلى طلباً والأكثر بحثاً كمسودات غير منشورة، لتعتمدها بنفسك.", kinds: ["discovered"] },
     { id: "radar", action: "radar", report: "radar", Icon: Radar, grad: "from-sky-500 via-indigo-500 to-violet-600", title: "رادار الطلب العالمي", desc: "يتابع قوائم الأكثر مبيعاً في الموردين المتصلين عبر واجهاتهم الرسمية، ويحفظ أرقام المبيعات مرتين يومياً ليقيس سرعة نموها.", kinds: agentKinds.radar },
     { id: "opps", action: "opportunities", report: "opportunities", Icon: Crosshair, grad: "from-rose-500 via-orange-500 to-amber-500", title: "صائد الفرص", desc: "يلتقط عملاء يبحثون عن منتجات غير موجودة، وسلات متروكة، وانخفاض أسعار لمنتجات يراقبها العملاء، ومنتجات تُشاهد ولا تُباع.", kinds: agentKinds.opps },
     { id: "fresh", action: "newArrivals", report: "new_arrivals", Icon: PackagePlus, grad: "from-emerald-500 via-teal-500 to-cyan-500", title: "متابعة المنتجات الجديدة", desc: "يقيس الطلب المبكر على ما أضفته خلال 14 يوماً (مشاهدات، مفضلة، سلات، عمليات بحث مطابقة، ومبيعات المورد).", kinds: agentKinds.fresh },
@@ -51,7 +52,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
           <h2 className="admin-panel-title text-lg font-extrabold">الوكلاء الأذكياء</h2>
           <p className="text-xs text-ink-500">تعمل تلقائياً كل يوم{!s["ai.agentsAuto"] ? " (التشغيل التلقائي متوقف)" : ""} · عمليات بحث العملاء المسجلة (14 يوماً): {searches14}</p>
         </div>
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {agents.map((a) => (
             <div key={a.id} className={`relative overflow-hidden rounded-3xl bg-gradient-to-br ${a.grad} p-5 text-white shadow-xl`}>
               <div className="pointer-events-none absolute -end-10 -top-10 h-40 w-40 rounded-full bg-white/15 blur-2xl" />
@@ -113,9 +114,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
           </div>
         </Panel>
         <Panel icon={<ShieldCheck className="h-[22px] w-[22px]" />} accent={2} title="سياسة النشر">
-          <JsonForm url="/api/v1/admin/settings" method="PUT" initial={{ agents: s["ai.agentsAuto"], radarKw: s["ai.radarKeywords"], promo: s["ai.maxPromoPercent"], auto: s["ai.autoPublish"], countries: s["ai.targetCountries"], margin: s["ai.minMarginPercent"], daily: s["ai.dailyReport"] }}
+          <JsonForm url="/api/v1/admin/settings" method="PUT" initial={{ disc: s["ai.autoDiscover"], discN: s["ai.discoverPerRun"], discScore: s["ai.discoverMinScore"], agents: s["ai.agentsAuto"], radarKw: s["ai.radarKeywords"], promo: s["ai.maxPromoPercent"], auto: s["ai.autoPublish"], countries: s["ai.targetCountries"], margin: s["ai.minMarginPercent"], daily: s["ai.dailyReport"] }}
             wrapId="aiSettings"
-            fields={[{ name: "auto", label: "النشر التلقائي للمنتجات المقترحة (بدون مراجعة)", type: "checkbox", full: true }, { name: "countries", label: "الدول المستهدفة", type: "list", full: true }, { name: "margin", label: "أقل هامش ربح مقبول %", type: "number" }, { name: "daily", label: "تقرير يومي تلقائي", type: "checkbox" }, { name: "agents", label: "تشغيل الوكلاء الأذكياء تلقائياً كل يوم", type: "checkbox", full: true }, { name: "radarKw", label: "مجالات يتابعها رادار الطلب", type: "list", full: true }, { name: "promo", label: "أقصى خصم يقترحه صائد الفرص %", type: "number" }]} />
+            fields={[{ name: "auto", label: "النشر التلقائي للمنتجات المقترحة (بدون مراجعة)", type: "checkbox", full: true }, { name: "countries", label: "الدول المستهدفة", type: "list", full: true }, { name: "margin", label: "أقل هامش ربح مقبول %", type: "number" }, { name: "daily", label: "تقرير يومي تلقائي", type: "checkbox" }, { name: "disc", label: "اكتشاف واستيراد منتجات جديدة كمسودات كل صباح", type: "checkbox", full: true }, { name: "discN", label: "عدد المنتجات في كل مرة", type: "number" }, { name: "discScore", label: "أقل نقاط طلب (0-100)", type: "number" }, { name: "agents", label: "تشغيل الوكلاء الأذكياء تلقائياً كل يوم", type: "checkbox", full: true }, { name: "radarKw", label: "مجالات يتابعها رادار الطلب", type: "list", full: true }, { name: "promo", label: "أقصى خصم يقترحه صائد الفرص %", type: "number" }]} />
           <p className="mt-3 text-xs text-ink-500">الحملات الإعلانية المدفوعة لا تُطلق تلقائياً أبداً؛ الاعتماد يتطلب صلاحية «اعتماد الحملات».</p>
         </Panel>
       </div>
@@ -130,11 +131,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
               {x.kind === "product" && <div className="flex flex-wrap gap-2 text-xs"><span>التكلفة ${String(p.costUsd)}</span><span>البيع المقترح ${String(p.suggestedPriceUsd ?? p.estSaleUsd)}</span><span>هامش {String(p.estMarginPct)}%</span>{p.rating ? <span>⭐ {String(p.rating)}</span> : null}<span>نقاط {String(p.score)}</span><span>{String(p.supplier)}</span></div>}
               {x.kind === "price" && <div className="text-xs">الحالي ${String(p.currentUsd)} ← المقترح <b>${String(p.suggestedPriceUsd)}</b></div>}
               {x.kind === "campaign" && <div className="text-xs">الميزانية اليومية ${String(p.budgetDailyUsd)} · {String(p.channel)}</div>}
-              {x.kind === "demand" && <div className="flex flex-wrap gap-1.5 text-[11px]">{p.volume != null && <span className="rounded-full bg-sky-100 px-2 py-0.5 font-semibold text-sky-800 dark:bg-sky-900/40 dark:text-sky-200">{Number(p.volume).toLocaleString("en")} مبيعات</span>}{p.growthPerDay ? <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200">+{String(p.growthPerDay)}/يوم</span> : null}<span className="rounded-full bg-violet-100 px-2 py-0.5 font-semibold text-violet-800 dark:bg-violet-900/40 dark:text-violet-200">هامش {String(p.estMarginPct)}%</span><span className="rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">نقاط {String(p.score)}</span><span className="text-ink-500">{String(p.supplier)}{p.isDemo ? " (تجريبي)" : ""}</span></div>}
+              {x.kind === "discovered" && <a href={`/admin/products/${String(p.productId)}`} className="text-xs font-semibold text-fuchsia-600 hover:underline">فتح المنتج ومراجعته ←</a>}
+              {(x.kind === "demand" || x.kind === "discovered") && <div className="flex flex-wrap gap-1.5 text-[11px]">{p.volume != null && <span className="rounded-full bg-sky-100 px-2 py-0.5 font-semibold text-sky-800 dark:bg-sky-900/40 dark:text-sky-200">{Number(p.volume).toLocaleString("en")} مبيعات</span>}{p.growthPerDay ? <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200">+{String(p.growthPerDay)}/يوم</span> : null}<span className="rounded-full bg-violet-100 px-2 py-0.5 font-semibold text-violet-800 dark:bg-violet-900/40 dark:text-violet-200">هامش {String(p.estMarginPct)}%</span><span className="rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">نقاط {String(p.score)}</span><span className="text-ink-500">{String(p.supplier)}{p.isDemo ? " (تجريبي)" : ""}</span></div>}
               {(x.kind === "new_hot" || x.kind === "new_cold") && <div className="flex flex-wrap gap-1.5 text-[11px] text-ink-600 dark:text-ink-300"><span>👁 {String(p.views)}</span><span>❤ {String(p.wishlists)}</span><span>🛒 {String(p.carts)}</span><span>💰 {String(p.sales)}</span><span>🔎 {String(p.searchHits)}</span><span>· عمره {String(p.ageDays)} يوم</span></div>}
               {typeof p.headlineAr === "string" && p.headlineAr && <div className="rounded-lg bg-gradient-to-r from-fuchsia-50 to-orange-50 p-2 text-xs dark:from-fuchsia-950/40 dark:to-orange-950/40"><b>{p.headlineAr}</b>{typeof p.textAr === "string" && p.textAr ? <div className="text-ink-600 dark:text-ink-300">{p.textAr}</div> : null}</div>}
               {x.kind === "category" && <div className="text-xs">← {String(p.categoryName)}</div>}
-              {x.status === "pending" && <div className="mt-auto flex gap-2 pt-2">{x.kind !== "supplier_warning" && <ActionButton url={`/api/v1/admin/ai/suggestions/${x.id}`} body={{ decision: "approve" }} label={APPROVE[x.kind] || "اعتماد"} className="btn-primary btn-sm" />}<ActionButton url={`/api/v1/admin/ai/suggestions/${x.id}`} body={{ decision: "reject" }} label={x.kind === "supplier_warning" ? "تم الاطلاع" : "رفض"} /></div>}
+              {x.status === "pending" && <div className="mt-auto flex gap-2 pt-2">{x.kind !== "supplier_warning" && <ActionButton url={`/api/v1/admin/ai/suggestions/${x.id}`} body={{ decision: "approve" }} label={APPROVE[x.kind] || "اعتماد"} className="btn-primary btn-sm" />}<ActionButton url={`/api/v1/admin/ai/suggestions/${x.id}`} body={{ decision: "reject" }} label={x.kind === "supplier_warning" ? "تم الاطلاع" : x.kind === "discovered" ? "رفض وأرشفة" : "رفض"} /></div>}
             </div>); })}
           {!sugs.length && <p className="text-sm text-ink-400">لا توجد اقتراحات.</p>}
         </div>

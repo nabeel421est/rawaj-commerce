@@ -72,7 +72,8 @@ JSON: {"items":[{"i":n,"title":"short Arabic title","reason":"1-2 Arabic sentenc
 }
 
 // ───────────── 1) Global demand radar ─────────────
-export async function demandRadar(opts: { keywords?: string[] } = {}) {
+/** Fetch best-seller lists (every configured feed + keywords) from connected suppliers, save demand snapshots, and score each product. */
+export async function scanSuppliers(opts: { keywords?: string[] } = {}) {
   const cfg = await getSettings(["ai.minMarginPercent", "pricing.paymentFeePercent", "pricing.paymentFeeFixedUsd", "pricing.minProfitUsd", "pricing.defaultMarginValue", "pricing.defaultShippingUsd", "ai.radarKeywords"]);
   const suppliers = (await db.supplier.findMany({ where: { isActive: true, status: "CONNECTED", ...(await demoFilter()) } }))
     .filter((s) => getAdapter(s.adapter).bestSellers);
@@ -90,8 +91,11 @@ export async function demandRadar(opts: { keywords?: string[] } = {}) {
     const queries: (string | undefined)[] = [undefined, ...(a.capabilities.includes("searchKeyword") ? keywords : [])];
     for (const kw of queries) {
       try {
-        const r = await a.bestSellers!(ctx, { keyword: kw, pageSize: 50 });
-        for (const p of r.items) { const k = `${s.id}:${p.externalId}`; if (!hits.has(k)) hits.set(k, { supplierId: s.id, supplier: s.name, isDemo: s.isDemo, p, keyword: kw }); }
+        const feeds = kw ? [undefined] : String((s.config as Record<string, string> | null)?.discoverFeeds || "").split(",").map((f) => f.trim()).filter(Boolean);
+        for (const feed of feeds.length ? feeds : [undefined]) {
+          const r = await a.bestSellers!(ctx, { keyword: kw, pageSize: 50, feed });
+          for (const p of r.items) { const k = `${s.id}:${p.externalId}`; if (!hits.has(k)) hits.set(k, { supplierId: s.id, supplier: s.name, isDemo: s.isDemo, p, keyword: kw ?? feed }); }
+        }
       } catch (e) {
         errors.push(`${s.name}${kw ? ` (${kw})` : ""}: ${(e as Error).message}`);
         await db.syncLog.create({ data: { supplierId: s.id, type: "ai", status: "error", message: `radar${kw ? ` "${kw}"` : ""}: ${(e as Error).message}`.slice(0, 1000), finishedAt: new Date() } });
@@ -123,6 +127,11 @@ export async function demandRadar(opts: { keywords?: string[] } = {}) {
     return { key, h, costUsd: Math.round(costUsd * 100) / 100, estSaleUsd: sale.salePriceUsd, marginPct, growth, score: demandScore({ volume: h.p.salesVolume, growth, rating: h.p.rating, marginPct }), productId: inStore.get(key) };
   }).sort((a, b) => b.score - a.score);
 
+  return { list, scored, errors, minMargin: Number(cfg["ai.minMarginPercent"]) };
+}
+
+export async function demandRadar(opts: { keywords?: string[] } = {}) {
+  const { list, scored, errors } = await scanSuppliers(opts);
   const top = scored.slice(0, 15);
   const copy = await phrase("For each high-demand product from official supplier best-seller feeds, explain in Arabic why it is an opportunity for Gulf customers (or why to feature it if already in store). Skip nothing.",
     top.map((x, i) => ({ i, title: x.h.p.title, supplier: x.h.supplier, soldReportedBySupplier: x.h.p.salesVolume ?? null, soldPerDaySinceLastScan: x.growth, rating: x.h.p.rating ?? null, costUsd: x.costUsd, suggestedSaleUsd: x.estSaleUsd, marginPct: x.marginPct, alreadyInStore: !!x.productId })));
@@ -239,7 +248,7 @@ export async function newArrivalsWatch(days = 14) {
 }
 
 // ───────────── approving agent suggestions ─────────────
-export const AGENT_KINDS = ["demand", "unmet_search", "cart_recovery", "price_drop", "conversion", "new_hot", "new_cold"] as const;
+export const AGENT_KINDS = ["discovered", "demand", "unmet_search", "cart_recovery", "price_drop", "conversion", "new_hot", "new_cold"] as const;
 
 function couponCode() { return `RAWAJ-${Math.random().toString(36).slice(2, 8).toUpperCase()}`; }
 
@@ -277,6 +286,9 @@ export async function applyAgentSuggestion(kind: string, p: Record<string, unkno
       await db.product.update({ where: { id: String(p.productId) }, data: { isFeatured: true, isTrending: true } });
       await db.campaign.create({ data: { name: `وصل حديثاً — ${String(p.productId).slice(-6)}`, channel: "push", status: "awaiting_approval", objective: "new_arrival", productIds: [String(p.productId)], aiGenerated: true, creative: headline("وصل حديثاً ومطلوب") } });
       return true;
+    case "discovered":
+      await db.product.update({ where: { id: String(p.productId) }, data: { status: "PUBLISHED" } });
+      return true;
     case "new_cold": {
       await db.product.update({ where: { id: String(p.productId) }, data: { isFeatured: true } });
       const { rewriteProduct } = await import("./ai");
@@ -285,4 +297,38 @@ export async function applyAgentSuggestion(kind: string, p: Record<string, unkno
     }
   }
   return false;
+}
+
+// ───────────── 4) Auto-discovery: import high-demand products as unpublished drafts ─────────────
+/**
+ * Picks the strongest candidates (best-seller feeds, keywords customers search for in the store,
+ * and the admin's radar keywords), imports them with status PENDING_REVIEW (never published),
+ * and records a "discovered" suggestion with the reason. Publishing stays a manual decision.
+ */
+export async function autoDiscover(opts: { limit?: number; keywords?: string[] } = {}) {
+  const s = await getSettings(["ai.discoverPerRun", "ai.discoverMinScore"]);
+  const limit = Math.max(1, Math.min(50, opts.limit ?? Number(s["ai.discoverPerRun"])));
+  const { scored, errors, minMargin } = await scanSuppliers({ keywords: opts.keywords });
+  const picks = scored.filter((x) => !x.productId && x.score >= Number(s["ai.discoverMinScore"]) && x.marginPct >= minMargin && x.h.p.inStock !== false).slice(0, limit * 2);
+  const { importProduct } = await import("./importer");
+  const imported: { productId: string; title: string }[] = [];
+  const failed: string[] = [];
+  for (const x of picks) {
+    if (imported.length >= limit) break;
+    try {
+      const supplier = await db.supplier.findUniqueOrThrow({ where: { id: x.h.supplierId } });
+      const a = getAdapter(supplier.adapter);
+      const full = (await a.getProduct?.(contextFor(supplier), x.h.p.externalId)) ?? x.h.p;
+      const res = await importProduct(supplier, { ...full, salesVolume: full.salesVolume ?? x.h.p.salesVolume }, { publish: false, source: "ai.discover" });
+      if (!res.created) continue; // merged into an existing product
+      await db.product.update({ where: { id: res.productId }, data: { aiGenerated: true, status: "PENDING_REVIEW" } });
+      const vol = x.h.p.salesVolume;
+      await db.aiSuggestion.create({ data: { kind: "discovered", title: full.title.slice(0, 160), reasoning: [vol != null ? `باع ${vol.toLocaleString("en")} قطعة حسب ${x.h.supplier}` : `ضمن قائمة الأكثر مبيعاً في ${x.h.supplier}`, x.growth ? `(+${x.growth} يومياً)` : "", x.h.keyword ? `— مصدر الاكتشاف: «${x.h.keyword}»` : "", `· هامش متوقع ${x.marginPct}%. تم استيراده كمسودة غير منشورة.`].filter(Boolean).join(" "),
+        payload: { key: `disc:${x.key}`, productId: res.productId, supplier: x.h.supplier, image: full.images[0], volume: vol ?? null, growthPerDay: x.growth, estMarginPct: x.marginPct, estSaleUsd: x.estSaleUsd, score: x.score, isDemo: x.h.isDemo } } });
+      imported.push({ productId: res.productId, title: full.title });
+    } catch (e) { failed.push(`${x.h.p.title.slice(0, 60)}: ${(e as Error).message}`); }
+  }
+  const summary = `# اكتشاف المنتجات التلقائي\n\n- منتجات تم فحصها: ${scored.length}\n- مرشحة (غير موجودة، هامش ≥ ${minMargin}%): ${picks.length}\n- تم استيرادها كمسودات بانتظار اعتمادك: ${imported.length}${failed.length ? `\n- فشل: ${failed.length}` : ""}\n\n${imported.map((i) => `- ${i.title}`).join("\n")}`;
+  await writeReport("discover", summary, { scanned: scored.length, imported: imported.length, failed, errors });
+  return { scanned: scored.length, imported: imported.length, failed: failed.length };
 }

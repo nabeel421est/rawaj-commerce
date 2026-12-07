@@ -12,6 +12,7 @@ export const POST = route<{ params: Promise<{ id: string }> }>(async (req, { par
   if (s.kind === "campaign" && !can(u.role, "campaigns.approve")) throw new AuthError(403, "اعتماد الحملات يتطلب صلاحية خاصة");
   if (decision === "reject") {
     await db.aiSuggestion.update({ where: { id }, data: { status: "rejected", decidedById: u.id, decidedAt: new Date() } });
+    if (s.kind === "discovered") await db.product.update({ where: { id: String((s.payload as { productId: string }).productId) }, data: { status: "ARCHIVED" } }).catch(() => null);
     if (s.kind === "campaign") await db.campaign.update({ where: { id: String((s.payload as { campaignId: string }).campaignId) }, data: { status: "draft" } });
   } else await applySuggestion(id, u.id);
   await audit(u.id, `ai.suggestion_${decision}`, "ai_suggestion", id, { kind: s.kind });

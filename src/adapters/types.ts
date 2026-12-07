@@ -43,7 +43,7 @@ export type NormalizedProduct = {
   raw?: unknown;
 };
 
-export type SearchParams = { keyword?: string; categoryId?: string; imageUrl?: string; page?: number; pageSize?: number; country?: string; sort?: "relevance" | "price_asc" | "price_desc" | "orders" };
+export type SearchParams = { keyword?: string; categoryId?: string; imageUrl?: string; page?: number; pageSize?: number; country?: string; sort?: "relevance" | "price_asc" | "price_desc" | "orders"; /** supplier-specific product list (e.g. AliExpress DS feed name) */ feed?: string };
 export type SearchResult = { items: NormalizedProduct[]; total?: number; page: number; hasMore: boolean };
 
 export type OrderRequest = {

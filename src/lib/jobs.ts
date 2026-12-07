@@ -33,6 +33,12 @@ export async function runJob(name: string, data: Record<string, unknown> = {}): 
       const ag = await import("./ai-agents");
       return name === "ai.radar" ? ag.demandRadar() : name === "ai.opportunities" ? ag.opportunityHunter() : ag.newArrivalsWatch();
     }
+    case "ai.discover": {
+      const { getSettings } = await import("./settings");
+      if (data.scheduled && !(await getSettings(["ai.autoDiscover"]))["ai.autoDiscover"]) return { skipped: true };
+      const ag = await import("./ai-agents");
+      return ag.autoDiscover({ keywords: data.keywords as string[] | undefined });
+    }
     case "ai.rewrite": return rewriteProduct(String(data.productId));
     case "ai.translate": return syncTranslations(String(data.productId));
     case "import.bulk": {

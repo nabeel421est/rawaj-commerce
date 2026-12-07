@@ -163,6 +163,7 @@ export const aliexpressDsAdapter: SupplierAdapter = {
     { key: "shipFromCountry", label: "الشحن من (CN افتراضياً)", default: "CN" },
     { key: "logisticsService", label: "شركة الشحن المفضلة (اختياري)", help: "اتركه فارغاً لاختيار أرخص شحن مع تتبع تلقائياً" },
     { key: "feedName", label: "قائمة المنتجات الرائجة (feed)", default: "DS bestseller", help: "اسم القائمة الرسمية في aliexpress.ds.recommend.feed.get التي يستخدمها رادار الطلب" },
+    { key: "discoverFeeds", label: "قوائم الاكتشاف التلقائي (مفصولة بفاصلة)", default: "DS bestseller", help: "أسماء قوائم AliExpress الرسمية التي يفحصها وكيل الاكتشاف، مثل: DS bestseller. القوائم المتاحة لحسابك تظهر في aliexpress.ds.feedname.get" },
     { key: "autoPay", label: "الدفع التلقائي للطلب في AliExpress", type: "select", options: ["false", "true"], default: "false", help: "false = يُنشأ الطلب في حسابك بانتظار دفعك له يدوياً (أكثر أماناً). true = يحاول AliExpress خصم المبلغ من وسيلة الدفع المحفوظة." },
   ],
   matchUrl(u) {
@@ -205,7 +206,7 @@ export const aliexpressDsAdapter: SupplierAdapter = {
   async bestSellers(ctx, p) {
     const country = shipTo(ctx, p.country);
     const r = await call(ctx, "aliexpress.ds.recommend.feed.get", {
-      feed_name: ctx.config.feedName || "DS bestseller", category_id: p.categoryId, country, target_currency: "USD", target_language: "EN",
+      feed_name: p.feed || ctx.config.feedName || "DS bestseller", category_id: p.categoryId, country, target_currency: "USD", target_language: "EN",
       page_no: p.page || 1, page_size: Math.min(p.pageSize || 50, 50), sort: "volumeDesc",
     });
     const res = (r.result || r.resp_result || r) as Json;

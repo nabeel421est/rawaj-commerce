@@ -22,6 +22,7 @@ export const PATCH = route<C>(async (req, { params }) => {
   const norm = (v: unknown) => (v == null ? "" : String(v).trim());
   const changed = new Set(BILINGUAL_PAIRS.flat().filter((k) => k in b && norm(b[k]) !== norm(before[k])));
   await db.product.update({ where: { id }, data: b });
+  if (b.status === "PUBLISHED" || b.status === "ARCHIVED") await db.aiSuggestion.updateMany({ where: { kind: "discovered", status: "pending", payload: { path: ["productId"], equals: id } }, data: { status: b.status === "PUBLISHED" ? "applied" : "rejected", decidedById: u.id, decidedAt: new Date() } });
   await audit(u.id, "product.update", "product", id, { fields: Object.keys(b) });
   if (!translationEnabled() || !BILINGUAL_PAIRS.flat().some((k) => k in b)) return ok({ translated: {} });
   try {

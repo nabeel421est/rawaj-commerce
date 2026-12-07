@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import type { Prisma, ProductStatus } from "@prisma/client";
 import { PageHeader } from "@/components/admin/ui";
 import { ProductTable } from "@/components/admin/ProductTable";
-import { Layers, Clock3, CircleCheckBig, EyeOff, PencilLine, Archive, Search, LayoutGrid, Rows3, Unlink, SlidersHorizontal, PackagePlus } from "lucide-react";
+import { Sparkles, Layers, Clock3, CircleCheckBig, EyeOff, PencilLine, Archive, Search, LayoutGrid, Rows3, Unlink, SlidersHorizontal, PackagePlus } from "lucide-react";
 export const dynamic = "force-dynamic";
 
 const TABS = [
@@ -24,6 +24,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   if (sp.status) where.status = sp.status as ProductStatus;
   if (sp.q) where.OR = [{ titleEn: { contains: sp.q, mode: "insensitive" } }, { titleAr: { contains: sp.q, mode: "insensitive" } }];
   if (sp.supplier) where.offers = { some: { supplierId: sp.supplier } };
+  if (sp.ai) where.aiGenerated = true;
   if (sp.dup) where.duplicateOfId = { not: null };
   if (sp.broken) where.offers = { some: { linkStatus: "broken" } };
   const [rows, total, suppliers, byStatus, broken] = await Promise.all([
@@ -69,6 +70,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <select name="supplier" defaultValue={sp.supplier || ""} className="input max-w-[13rem]"><option value="">كل الموردين</option>{suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
         <label className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium ring-1 ${sp.broken ? "bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-500/10" : "ring-ink-200 dark:ring-white/10"}`}>
           <input type="checkbox" name="broken" value="1" defaultChecked={!!sp.broken} /><Unlink className="h-4 w-4 text-rose-500" /> روابط معطلة{broken > 0 && <span className="rounded-full bg-gradient-to-br from-rose-500 to-red-600 px-1.5 text-[10px] font-bold text-white">{broken}</span>}
+        </label>
+        <label className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium ring-1 ${sp.ai ? "bg-fuchsia-50 text-fuchsia-700 ring-fuchsia-200 dark:bg-fuchsia-500/10" : "ring-ink-200 dark:ring-white/10"}`}>
+          <input type="checkbox" name="ai" value="1" defaultChecked={!!sp.ai} /><Sparkles className="h-4 w-4 text-fuchsia-500" /> اكتشفها الذكاء الاصطناعي
         </label>
         <button className="btn-dark"><SlidersHorizontal className="h-4 w-4" /> تصفية</button>
         <div className="ms-auto flex rounded-xl bg-ink-100/70 p-1 dark:bg-white/5">
