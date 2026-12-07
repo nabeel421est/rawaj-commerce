@@ -145,6 +145,28 @@ async function freight(ctx: AdapterContext, productId: string, skuId: string | u
   return list<Freight>(res.aeop_freight_calculate_result_for_buyer_d_t_o_list ?? res.aeop_freight_calculate_result_for_buyer_dtolist);
 }
 
+/** Official feed names available to this app (aliexpress.ds.feedname.get), cached per app key for 6h. */
+const feedCache = new Map<string, { at: number; names: string[] }>();
+export async function dsFeedNames(ctx: AdapterContext): Promise<string[]> {
+  const key = ctx.credentials.appKey || "";
+  const c = feedCache.get(key);
+  if (c && Date.now() - c.at < 6 * 3600e3) return c.names;
+  const r = await call(ctx, "aliexpress.ds.feedname.get", {});
+  const res = (r.resp_result as Json | undefined)?.result ?? r.result ?? r;
+  const promos = list<Json>((res as Json).promos ?? res);
+  const names = promos.map((x) => String(x.promo_name || x.feed_name || "")).filter(Boolean);
+  feedCache.set(key, { at: Date.now(), names });
+  return names;
+}
+/** Pick the configured feed if it exists, otherwise the most "best-seller"-like one. */
+export function chooseFeed(available: string[], wanted?: string) {
+  if (!available.length) return wanted || "DS bestseller";
+  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (wanted) { const hit = available.find((n) => norm(n) === norm(wanted)); if (hit) return hit; }
+  const rank = (n: string) => { const s = n.toLowerCase(); return (/best|top/.test(s) ? 3 : 0) + (/hot|popular|trend/.test(s) ? 2 : 0) + (/global|ds/.test(s) ? 1 : 0); };
+  return [...available].sort((a, b) => rank(b) - rank(a))[0];
+}
+
 const PHONE_CC: Record<string, string> = { BH: "+973", SA: "+966", AE: "+971", KW: "+965", QA: "+974", OM: "+968" };
 
 export const aliexpressDsAdapter: SupplierAdapter = {
@@ -162,8 +184,8 @@ export const aliexpressDsAdapter: SupplierAdapter = {
     { key: "shipToCountry", label: "دولة الشحن الافتراضية", default: "BH" },
     { key: "shipFromCountry", label: "الشحن من (CN افتراضياً)", default: "CN" },
     { key: "logisticsService", label: "شركة الشحن المفضلة (اختياري)", help: "اتركه فارغاً لاختيار أرخص شحن مع تتبع تلقائياً" },
-    { key: "feedName", label: "قائمة المنتجات الرائجة (feed)", default: "DS bestseller", help: "اسم القائمة الرسمية في aliexpress.ds.recommend.feed.get التي يستخدمها رادار الطلب" },
-    { key: "discoverFeeds", label: "قوائم الاكتشاف التلقائي (مفصولة بفاصلة)", default: "DS bestseller", help: "أسماء قوائم AliExpress الرسمية التي يفحصها وكيل الاكتشاف، مثل: DS bestseller. القوائم المتاحة لحسابك تظهر في aliexpress.ds.feedname.get" },
+    { key: "feedName", label: "قائمة المنتجات الرائجة (feed)", default: "", help: "اتركه فارغاً ليختار النظام تلقائياً من القوائم المتاحة لحسابك (aliexpress.ds.feedname.get)" },
+    { key: "discoverFeeds", label: "قوائم الاكتشاف التلقائي (مفصولة بفاصلة)", default: "", help: "أسماء قوائم AliExpress الرسمية التي يفحصها وكيل الاكتشاف، مثل: DS bestseller. القوائم المتاحة لحسابك تظهر في aliexpress.ds.feedname.get" },
     { key: "autoPay", label: "الدفع التلقائي للطلب في AliExpress", type: "select", options: ["false", "true"], default: "false", help: "false = يُنشأ الطلب في حسابك بانتظار دفعك له يدوياً (أكثر أماناً). true = يحاول AliExpress خصم المبلغ من وسيلة الدفع المحفوظة." },
   ],
   matchUrl(u) {
@@ -205,12 +227,15 @@ export const aliexpressDsAdapter: SupplierAdapter = {
   /** Official recommended feed (aliexpress.ds.recommend.feed.get) sorted by sales volume. No keyword search in this API: keyword filters titles client-side. */
   async bestSellers(ctx, p) {
     const country = shipTo(ctx, p.country);
+    let feeds: string[] = [];
+    try { feeds = await dsFeedNames(ctx); } catch { /* fall back to the configured name */ }
+    const feed = chooseFeed(feeds, p.feed || ctx.config.feedName);
     const r = await call(ctx, "aliexpress.ds.recommend.feed.get", {
-      feed_name: p.feed || ctx.config.feedName || "DS bestseller", category_id: p.categoryId, country, target_currency: "USD", target_language: "EN",
+      feed_name: feed, category_id: p.categoryId, country, target_currency: "USD", target_language: "EN",
       page_no: p.page || 1, page_size: Math.min(p.pageSize || 50, 50), sort: p.sort === "price_asc" ? "priceAsc" : "volumeDesc",
     });
     const res = (r.result || r.resp_result || r) as Json;
-    if (res.rsp_code && String(res.rsp_code) !== "200" && !res.products) throw new AdapterError(`AliExpress: ${res.rsp_code} ${res.rsp_msg || ""}`);
+    if (res.rsp_code && String(res.rsp_code) !== "200" && !res.products) throw new AdapterError(`AliExpress (${feed}): ${res.rsp_code} ${res.rsp_msg || ""}${feeds.length ? ` — القوائم المتاحة: ${feeds.slice(0, 6).join("، ")}` : ""}`);
     const rows = list<AliProduct>((res.products ?? (res.result as Json | undefined)?.products));
     let items = rows.filter((x) => x && x.product_id).map((x) => {
       const n = normAffiliate(x);

@@ -49,16 +49,19 @@ export async function importByCategory(opts: { supplierId?: string; categoryIds:
     const sources: { categoryId?: string; keyword?: string }[] = ids.length ? ids.map((id) => ({ categoryId: id })) : [{ keyword: undefined }];
     const cands: NormalizedProduct[] = [];
     const seen = new Set<string>();
+    const errs: string[] = []; let fetched = 0, cheap = 0;
     for (const src of sources) {
       for (let page = 1; page <= 4 && cands.length < opts.perCategory * 3; page++) {
         let items: NormalizedProduct[] = [];
-        try { items = (await a.bestSellers(ctx, { categoryId: src.categoryId, pageSize: 50, page })).items; } catch (e) { results.push({ category: cat.nameAr, imported: 0, titles: [], note: (e as Error).message }); break; }
+        try { items = (await a.bestSellers(ctx, { categoryId: src.categoryId, pageSize: 50, page })).items; } catch (e) { errs.push((e as Error).message); break; }
         if (!items.length) break;
+        fetched += items.length;
         for (const p of items) {
           if (seen.has(p.externalId) || existing.has(p.externalId)) continue;
           seen.add(p.externalId);
           const price = usd(p);
           if (!(price > 0 && price <= opts.maxPriceUsd) || !gulfSuitable(p.title)) continue;
+          cheap++;
           if (!src.categoryId && !map.keywords.some((k) => p.title.toLowerCase().includes(k))) continue;
           cands.push(p);
         }
@@ -75,10 +78,13 @@ export async function importByCategory(opts: { supplierId?: string; categoryIds:
         if (!res.created) continue;
         existing.add(c.externalId);
         titles.push(full.title);
-      } catch { /* skip this product, try the next candidate */ }
+      } catch (e) { if (errs.length < 3) errs.push(`استيراد ${c.externalId}: ${(e as Error).message}`); }
     }
-    const prev = results.find((r) => r.category === cat.nameAr);
-    if (prev) { prev.imported = titles.length; prev.titles = titles; } else results.push({ category: cat.nameAr, imported: titles.length, titles, note: titles.length < opts.perCategory ? `وُجد ${titles.length} فقط بسعر ≤ ${opts.maxPriceUsd}$` : undefined });
+    const note = titles.length >= opts.perCategory ? undefined
+      : errs.length ? `خطأ: ${errs[0]}`.slice(0, 300)
+      : !fetched ? "لم يُرجع المورد أي منتجات لهذا التصنيف"
+      : `فُحص ${fetched} منتج، منها ${cheap} بسعر ≤ ${opts.maxPriceUsd}$`;
+    results.push({ category: cat.nameAr, imported: titles.length, titles, note });
   }
   const total = results.reduce((s, r) => s + r.imported, 0);
   const msg = results.map((r) => `${r.category}: ${r.imported}${r.note ? ` (${r.note})` : ""}`).join(" · ");

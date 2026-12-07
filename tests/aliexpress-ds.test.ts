@@ -136,7 +136,9 @@ describe("AliExpress DS feeds and categories", () => {
     vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) => {
       const p = Object.fromEntries(new URLSearchParams(String(init.body)));
       calls.push(p);
-      const body = p.method === "aliexpress.ds.category.get"
+      const body = p.method === "aliexpress.ds.feedname.get"
+        ? { aliexpress_ds_feedname_get_response: { resp_result: { result: { promos: { promo: [{ promo_name: "DS_NewArrivals" }, { promo_name: "DS_Global_Topsellers" }] } } } } }
+        : p.method === "aliexpress.ds.category.get"
         ? { aliexpress_ds_category_get_response: { resp_result: { result: { categories: { category: [{ category_id: 44, category_name: "Consumer Electronics" }, { category_id: 100006664, category_name: "Pet Products", parent_category_id: 15 }] } } } } }
         : { aliexpress_ds_recommend_feed_get_response: { result: { total_record_count: 2, products: { traffic_product_d_t_o: [
             { product_id: 1, product_title: "USB Cable", product_main_image_url: "https://a/1.jpg", target_sale_price: "1.99", target_sale_price_currency: "USD", lastest_volume: 5000, product_detail_url: "https://www.aliexpress.com/item/1.html" },
@@ -145,9 +147,10 @@ describe("AliExpress DS feeds and categories", () => {
       return new Response(JSON.stringify(body), { status: 200 });
     }));
     const r = await aliexpressDsAdapter.bestSellers!(ctx(), { categoryId: "44", pageSize: 50 });
-    expect(calls[0].method).toBe("aliexpress.ds.recommend.feed.get");
-    expect(calls[0].category_id).toBe("44");
-    expect(calls[0].sort).toBe("volumeDesc");
+    const feedCall = calls.find((c) => c.method === "aliexpress.ds.recommend.feed.get")!;
+    expect(feedCall.feed_name).toBe("DS_Global_Topsellers");
+    expect(feedCall.category_id).toBe("44");
+    expect(feedCall.sort).toBe("volumeDesc");
     expect(r.items.map((i) => [i.title, i.price, i.salesVolume])).toEqual([["USB Cable", 1.99, 5000], ["Earbuds", 7.5, 900]]);
     const cats = await aliexpressDsAdapter.categories!(ctx());
     expect(cats.find((c) => c.name === "Pet Products")?.id).toBe("100006664");
