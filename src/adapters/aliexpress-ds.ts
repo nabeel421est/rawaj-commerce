@@ -207,7 +207,7 @@ export const aliexpressDsAdapter: SupplierAdapter = {
     const country = shipTo(ctx, p.country);
     const r = await call(ctx, "aliexpress.ds.recommend.feed.get", {
       feed_name: p.feed || ctx.config.feedName || "DS bestseller", category_id: p.categoryId, country, target_currency: "USD", target_language: "EN",
-      page_no: p.page || 1, page_size: Math.min(p.pageSize || 50, 50), sort: "volumeDesc",
+      page_no: p.page || 1, page_size: Math.min(p.pageSize || 50, 50), sort: p.sort === "price_asc" ? "priceAsc" : "volumeDesc",
     });
     const res = (r.result || r.resp_result || r) as Json;
     if (res.rsp_code && String(res.rsp_code) !== "200" && !res.products) throw new AdapterError(`AliExpress: ${res.rsp_code} ${res.rsp_msg || ""}`);
@@ -219,6 +219,12 @@ export const aliexpressDsAdapter: SupplierAdapter = {
     if (p.keyword) { const k = p.keyword.toLowerCase().split(/\s+/).filter(Boolean); items = items.filter((x) => k.some((w) => x.title.toLowerCase().includes(w))); }
     const total = num(res.total_record_count);
     return { items, total, page: p.page || 1, hasMore: total != null ? (p.page || 1) * (p.pageSize || 50) < total : rows.length >= (p.pageSize || 50) };
+  },
+  async categories(ctx) {
+    const r = await call(ctx, "aliexpress.ds.category.get", {});
+    const res = ((r.resp_result as Json | undefined)?.result ?? r.result ?? r) as Json;
+    const rows = list<Json>(res.categories ?? res);
+    return rows.filter((c) => c && c.category_id).map((c) => ({ id: String(c.category_id), name: String(c.category_name || ""), parentId: c.parent_category_id ? String(c.parent_category_id) : undefined }));
   },
   async getProducts(ctx, ids) {
     const out: NormalizedProduct[] = [];

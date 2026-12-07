@@ -82,6 +82,8 @@ export interface SupplierAdapter {
   getProduct?(ctx: AdapterContext, externalId: string): Promise<NormalizedProduct | null>;
   getProducts?(ctx: AdapterContext, externalIds: string[]): Promise<NormalizedProduct[]>;
   bestSellers?(ctx: AdapterContext, p: SearchParams): Promise<SearchResult>;
+  /** supplier category tree (id + English name) */
+  categories?(ctx: AdapterContext): Promise<{ id: string; name: string; parentId?: string }[]>;
   buildAffiliateUrl?(ctx: AdapterContext, sourceUrl: string, subId?: string): Promise<string> | string;
   placeOrder?(ctx: AdapterContext, o: OrderRequest): Promise<OrderResult>;
   trackOrder?(ctx: AdapterContext, externalOrderId: string): Promise<TrackingResult>;

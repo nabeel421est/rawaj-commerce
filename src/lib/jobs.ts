@@ -41,6 +41,10 @@ export async function runJob(name: string, data: Record<string, unknown> = {}): 
     }
     case "ai.rewrite": return rewriteProduct(String(data.productId));
     case "ai.translate": return syncTranslations(String(data.productId));
+    case "import.byCategory": {
+      const { importByCategory } = await import("./category-import");
+      return importByCategory(data as unknown as Parameters<typeof importByCategory>[0]);
+    }
     case "import.bulk": {
       const s = await db.supplier.findUniqueOrThrow({ where: { id: String(data.supplierId) } });
       const a = getAdapter(s.adapter); const ctx = contextFor(s);
