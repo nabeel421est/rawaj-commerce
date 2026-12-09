@@ -2,12 +2,18 @@ import { http, num, need, cachedToken } from "./http";
 import { type SupplierAdapter, type AdapterContext, type NormalizedProduct } from "./types";
 
 // eBay Buy > Browse API. Docs: https://developer.ebay.com/api-docs/buy/browse/overview.html
-const API = "https://api.ebay.com";
+// Sandbox keys (Client ID contains "-SBX-") only work against api.sandbox.ebay.com and return eBay's test listings.
+export function ebayEnv(ctx: AdapterContext): "sandbox" | "production" {
+  const e = (ctx.config.environment || "auto").toLowerCase();
+  if (e === "sandbox" || e === "production") return e;
+  return /-SBX-/i.test(ctx.credentials.clientId || "") ? "sandbox" : "production";
+}
+const apiBase = (ctx: AdapterContext) => (ebayEnv(ctx) === "sandbox" ? "https://api.sandbox.ebay.com" : "https://api.ebay.com");
 
 async function token(ctx: AdapterContext) {
   need(ctx, "clientId", "clientSecret");
-  return cachedToken(`ebay:${ctx.credentials.clientId}`, async () => {
-    const r = await http<{ access_token: string; expires_in: number }>(`${API}/identity/v1/oauth2/token`, {
+  return cachedToken(`ebay:${ebayEnv(ctx)}:${ctx.credentials.clientId}`, async () => {
+    const r = await http<{ access_token: string; expires_in: number }>(`${apiBase(ctx)}/identity/v1/oauth2/token`, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded", Authorization: "Basic " + Buffer.from(`${ctx.credentials.clientId}:${ctx.credentials.clientSecret}`).toString("base64") },
       body: new URLSearchParams({ grant_type: "client_credentials", scope: "https://api.ebay.com/oauth/api_scope" }).toString(),
@@ -19,7 +25,7 @@ async function token(ctx: AdapterContext) {
 async function get<T>(ctx: AdapterContext, path: string) {
   const headers: Record<string, string> = { Authorization: `Bearer ${await token(ctx)}`, "X-EBAY-C-MARKETPLACE-ID": ctx.config.marketplaceId || "EBAY_US" };
   if (ctx.affiliateId) headers["X-EBAY-C-ENDUSERCTX"] = `affiliateCampaignId=${ctx.affiliateId}${ctx.config.affiliateReferenceId ? `,affiliateReferenceId=${ctx.config.affiliateReferenceId}` : ""}`;
-  return http<T>(`${API}${path}`, { headers });
+  return http<T>(`${apiBase(ctx)}${path}`, { headers });
 }
 
 type EbayItem = { itemId: string; legacyItemId?: string; title: string; shortDescription?: string; description?: string; image?: { imageUrl: string }; additionalImages?: { imageUrl: string }[];
@@ -54,7 +60,7 @@ export const ebayAdapter: SupplierAdapter = {
   defaultMode: "AFFILIATE",
   capabilities: ["searchKeyword", "searchCategory", "searchImage", "getProduct", "affiliateLinks"],
   credentialFields: [{ key: "clientId", label: "Client ID (App ID)", required: true }, { key: "clientSecret", label: "Client Secret (Cert ID)", secret: true, required: true }],
-  configFields: [{ key: "marketplaceId", label: "Marketplace", type: "select", options: ["EBAY_US", "EBAY_GB", "EBAY_DE", "EBAY_AU"], default: "EBAY_US" }, { key: "affiliateReferenceId", label: "Affiliate Reference ID (اختياري)" }],
+  configFields: [{ key: "marketplaceId", label: "Marketplace", type: "select", options: ["EBAY_US", "EBAY_GB", "EBAY_DE", "EBAY_AU"], default: "EBAY_US" }, { key: "affiliateReferenceId", label: "Affiliate Reference ID (اختياري)" }, { key: "environment", label: "البيئة", type: "select", options: ["auto", "production", "sandbox"], default: "auto", help: "auto: مفاتيح SBX تعمل على بيئة الاختبار، وغيرها على الإنتاج" }],
   matchUrl(u) {
     if (!/(^|\.)ebay\.[a-z.]+$/.test(u.hostname)) return null;
     const legacy = u.pathname.match(/\/itm\/(?:[^/]+\/)?(\d{9,})/)?.[1];
@@ -62,7 +68,9 @@ export const ebayAdapter: SupplierAdapter = {
   },
   async testConnection(ctx) {
     await get(ctx, "/buy/browse/v1/item_summary/search?q=phone&limit=1");
-    return { ok: true, message: "تم الاتصال بـ eBay Browse API بنجاح" };
+    return ebayEnv(ctx) === "sandbox"
+      ? { ok: true, testEnvironment: true, message: "تم الاتصال ببيئة اختبار eBay (Sandbox). منتجاتها بيانات تجريبية من eBay وليست حقيقية — استخدم مفاتيح Production للمنتجات الحقيقية." }
+      : { ok: true, testEnvironment: false, message: "تم الاتصال بـ eBay Browse API بنجاح" };
   },
   async search(ctx, p) {
     const size = Math.min(p.pageSize || 20, 200);
@@ -76,7 +84,7 @@ export const ebayAdapter: SupplierAdapter = {
       const img = Buffer.from(await (await fetch(p.imageUrl, { signal: AbortSignal.timeout(15000) })).arrayBuffer()).toString("base64");
       const headers: Record<string, string> = { Authorization: `Bearer ${await token(ctx)}`, "X-EBAY-C-MARKETPLACE-ID": ctx.config.marketplaceId || "EBAY_US", "Content-Type": "application/json" };
       if (ctx.affiliateId) headers["X-EBAY-C-ENDUSERCTX"] = `affiliateCampaignId=${ctx.affiliateId}`;
-      const r = await http<{ total: number; itemSummaries?: EbayItem[] }>(`${API}/buy/browse/v1/item_summary/search_by_image?${q}`, { method: "POST", headers, body: JSON.stringify({ image: img }) });
+      const r = await http<{ total: number; itemSummaries?: EbayItem[] }>(`${apiBase(ctx)}/buy/browse/v1/item_summary/search_by_image?${q}`, { method: "POST", headers, body: JSON.stringify({ image: img }) });
       return { items: (r.itemSummaries || []).map(norm), total: r.total, page: p.page || 1, hasMore: (p.page || 1) * size < r.total };
     }
     const r = await get<{ total: number; itemSummaries?: EbayItem[] }>(ctx, `/buy/browse/v1/item_summary/search?${q}`);

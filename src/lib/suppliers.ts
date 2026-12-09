@@ -37,7 +37,7 @@ export async function testSupplier(id: string) {
   const started = new Date();
   try {
     const r = await adapter.testConnection(ctx);
-    await db.supplier.update({ where: { id }, data: { status: "CONNECTED", statusMessage: r.message } });
+    await db.supplier.update({ where: { id }, data: { status: "CONNECTED", statusMessage: r.message, ...(r.testEnvironment != null && supplier.adapter !== "sandbox" ? { isDemo: r.testEnvironment } : {}) } });
     await db.syncLog.create({ data: { supplierId: id, type: "test", status: "success", message: r.message, startedAt: started, finishedAt: new Date() } });
     return r;
   } catch (e) {

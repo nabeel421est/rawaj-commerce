@@ -65,3 +65,12 @@ describe("sandbox supplier", () => {
     for (const p of r.items) { expect(p.title.startsWith("[DEMO]")).toBe(true); expect(p.sourceUrl).toContain("sandbox.rawaj.local"); }
   });
 });
+
+import { ebayEnv } from "@/adapters/ebay";
+describe("eBay environment", () => {
+  it("routes SBX keys to the sandbox and honours an explicit choice", () => {
+    expect(ebayEnv({ credentials: { clientId: "RAWAJ-RAWAJ-SBX-f37c716dd-b5434755" }, config: {} })).toBe("sandbox");
+    expect(ebayEnv({ credentials: { clientId: "RAWAJ-RAWAJ-PRD-f37c716dd-b5434755" }, config: {} })).toBe("production");
+    expect(ebayEnv({ credentials: { clientId: "RAWAJ-RAWAJ-SBX-x" }, config: { environment: "production" } })).toBe("production");
+  });
+});

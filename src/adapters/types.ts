@@ -77,7 +77,7 @@ export interface SupplierAdapter {
   /** URL patterns this adapter recognizes (for "import by link") */
   matchUrl?(url: URL): string | null; // returns externalId or null
 
-  testConnection(ctx: AdapterContext): Promise<{ ok: boolean; message: string }>;
+  testConnection(ctx: AdapterContext): Promise<{ ok: boolean; message: string; testEnvironment?: boolean }>;
   search?(ctx: AdapterContext, p: SearchParams): Promise<SearchResult>;
   getProduct?(ctx: AdapterContext, externalId: string): Promise<NormalizedProduct | null>;
   getProducts?(ctx: AdapterContext, externalIds: string[]): Promise<NormalizedProduct[]>;
