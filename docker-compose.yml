@@ -1,0 +1,75 @@
+# Production-style stack: web + worker + PostgreSQL + Redis + nightly backups.
+# Usage:  cp .env.example .env  (fill values)  ->  docker compose up -d --build
+#         docker compose --profile tools run --rm migrate   (first run and after each update)
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-rawaj}
+      POSTGRES_USER: ${POSTGRES_USER:-rawaj}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+
+  migrate:
+    build: { context: ., target: tools }
+    env_file: .env
+    environment: &dbenv
+      DATABASE_URL: postgresql://${POSTGRES_USER:-rawaj}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-rawaj}
+      REDIS_URL: redis://redis:6379
+    command: ["sh", "-c", "npx prisma migrate deploy && npx tsx prisma/seed.ts"]
+    depends_on: { postgres: { condition: service_healthy } }
+    profiles: ["tools"]
+
+  web:
+    build: { context: ., target: web }
+    restart: unless-stopped
+    env_file: .env
+    environment: *dbenv
+    ports: ["${WEB_PORT:-3000}:3000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  worker:
+    build: { context: ., target: tools }
+    restart: unless-stopped
+    env_file: .env
+    environment: *dbenv
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-rawaj}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB:-rawaj}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_HOUR_UTC: ${BACKUP_HOUR_UTC:-1}
+    volumes:
+      - ./backups:/backups
+      - ./scripts/backup.sh:/backup.sh:ro
+    # Runs scripts/backup.sh once a day at BACKUP_HOUR_UTC
+    entrypoint: ["/bin/sh", "-c", "while true; do if [ \"$$(date -u +%H)\" = \"$$(printf %02d $${BACKUP_HOUR_UTC})\" ]; then /bin/sh /backup.sh; sleep 3600; fi; sleep 300; done"]
+    depends_on: { postgres: { condition: service_healthy } }
+
+volumes:
+  pgdata:
+  redisdata:
