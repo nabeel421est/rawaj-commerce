@@ -18,7 +18,7 @@ export const CURRENCY_DECIMALS: Record<string, number> = { BHD: 3, KWD: 3, OMR: 
 export function formatMoney(amount: number, currency: string, locale = "ar") {
   const d = CURRENCY_DECIMALS[currency] ?? 2;
   try {
-    return new Intl.NumberFormat(locale === "ar" ? "ar-BH" : "en-US", { style: "currency", currency, minimumFractionDigits: d, maximumFractionDigits: d }).format(amount);
+    return new Intl.NumberFormat(locale === "ar" ? "ar-BH-u-nu-latn" : "en-US", { style: "currency", currency, minimumFractionDigits: d, maximumFractionDigits: d }).format(amount);
   } catch {
     return `${amount.toFixed(d)} ${currency}`;
   }

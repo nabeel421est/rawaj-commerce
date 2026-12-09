@@ -20,7 +20,7 @@ export function TrackForm({ locale, t, defaultNumber, defaultEmail }: { locale: 
         <div className="card space-y-4 p-5">
           <div className="flex justify-between"><b dir="ltr">{r.number}</b><span className="badge bg-brand-100 text-brand-800">{r.status}</span></div>
           {r.shipments.map((s, i) => <div key={i} className="rounded-xl bg-ink-50 p-3 text-sm dark:bg-ink-800">🚚 {s.carrier || "—"} · <span dir="ltr">{s.trackingNumber || "—"}</span> {s.trackingUrl && <a className="text-brand-600 underline" target="_blank" rel="noopener" href={s.trackingUrl}>{t.trackOrder}</a>}</div>)}
-          <ol className="space-y-3 border-s-2 border-brand-200 ps-4">{r.events.map((e, i) => <li key={i}><div className="font-semibold">{e.status}</div>{e.message && <div className="text-sm text-ink-500">{e.message}</div>}<div className="text-xs text-ink-400">{new Date(e.createdAt).toLocaleString(locale)}</div></li>)}</ol>
+          <ol className="space-y-3 border-s-2 border-brand-200 ps-4">{r.events.map((e, i) => <li key={i}><div className="font-semibold">{e.status}</div>{e.message && <div className="text-sm text-ink-500">{e.message}</div>}<div className="text-xs text-ink-400">{new Date(e.createdAt).toLocaleString(locale === "ar" ? "ar-BH-u-nu-latn" : locale)}</div></li>)}</ol>
         </div>
       )}
     </div>

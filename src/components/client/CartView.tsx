@@ -9,7 +9,7 @@ import type { Dict } from "@/i18n/dictionaries";
 type Line = { id: string; offerId: string; variantId: string | null; title: string; image: string | null; options: Record<string, string> | null; quantity: number; unitPrice: number; isDemo: boolean };
 type Cart = { items: Line[]; totals: { subtotal: number; shipping: number; discount: number; tax: number; total: number; currency: string; taxInclusive: boolean; coupon: string | null } | null; error?: string; affiliateNotice?: boolean };
 
-export function fmt(n: number, c: string, l: string) { const d = ["BHD", "KWD", "OMR"].includes(c) ? 3 : 2; return new Intl.NumberFormat(l === "ar" ? "ar-BH" : "en-US", { style: "currency", currency: c, minimumFractionDigits: d, maximumFractionDigits: d }).format(n); }
+export function fmt(n: number, c: string, l: string) { const d = ["BHD", "KWD", "OMR"].includes(c) ? 3 : 2; return new Intl.NumberFormat(l === "ar" ? "ar-BH-u-nu-latn" : "en-US", { style: "currency", currency: c, minimumFractionDigits: d, maximumFractionDigits: d }).format(n); }
 
 export function CartView({ locale, t }: { locale: string; t: Dict }) {
   const [cart, setCart] = useState<Cart | null>(null);
