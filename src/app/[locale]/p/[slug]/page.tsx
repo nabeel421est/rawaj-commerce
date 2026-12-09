@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { storeCtx } from "@/lib/store";
-import { pricingContext, priceOffer, publicOffer, visibilityFilter, productInclude } from "@/lib/catalog";
+import { pricingContext, priceOffer, visibilityFilter, productInclude } from "@/lib/catalog";
 import { formatMoney } from "@/lib/money";
 import { Badge, Stars } from "@/components/ui";
 import { AddToCart, WishlistButton, PriceAlertForm, ReviewForm } from "@/components/client/ProductActions";
@@ -113,30 +113,6 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
           {history.length > 1 && <div className="card p-4"><div className="mb-1 text-sm font-semibold">{t.priceHistory} ({history[0].currency})</div><PriceChart points={history.map((h) => ({ price: Number(h.price), at: h.createdAt }))} /></div>}
         </div>
       </div>
-
-      {offers.length > 0 && (
-        <section id="compare" className="mt-10">
-          <h2 className="mb-3 text-xl font-bold">{t.compareTitle} ({offers.length})</h2>
-          <div className="card overflow-x-auto">
-            <table className="table">
-              <thead><tr><th>{t.merchant}</th><th>{t.source}</th><th>{t.from}</th><th>{t.shipping}</th><th>{t.totalWithShipping}</th><th>{t.delivery}</th><th /></tr></thead>
-              <tbody>
-                {offers.map(({ x }, i) => { const o = publicOffer(x); return (
-                  <tr key={o.id} className={i === 0 ? "bg-brand-50/60 dark:bg-brand-900/10" : ""}>
-                    <td className="font-medium">{o.sellerName || o.supplierName} {i === 0 && <Badge tone="green">{t.bestOffer}</Badge>} {o.isDemo && <Badge tone="amber">{t.demo}</Badge>}</td>
-                    <td>{o.supplierName} <span className="text-xs text-ink-400">({o.type === "DROPSHIP" ? t.soldByUs : t.goToStore})</span></td>
-                    <td>{formatMoney(o.price, currency, locale)}</td>
-                    <td>{o.shipping === 0 ? t.freeShipping : o.shipping != null ? formatMoney(o.shipping, currency, locale) : "—"}</td>
-                    <td className="font-bold">{formatMoney(o.total, currency, locale)}</td>
-                    <td>{days(o.deliveryDaysMin, o.deliveryDaysMax)}</td>
-                    <td>{o.type === "AFFILIATE" ? <a className="btn-dark btn-sm" rel="nofollow sponsored noopener" target="_blank" href={`/go/${o.id}?p=${p.id}`}>{t.goToStore} ↗</a> : <span className="text-xs text-emerald-600">✓ {t.addToCart}</span>}</td>
-                  </tr>); })}
-              </tbody>
-            </table>
-          </div>
-          <p className="mt-2 text-xs text-ink-500">{t.soldExternal}</p>
-        </section>
-      )}
 
       <section className="mt-10 grid gap-8 lg:grid-cols-3">
         <div className="lg:col-span-2"><h2 className="mb-3 text-xl font-bold">{t.description}</h2><div className="prose-rw card p-5 text-sm" dangerouslySetInnerHTML={{ __html: sanitize(desc) }} /></div>
