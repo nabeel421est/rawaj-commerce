@@ -71,7 +71,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
             </h1>
             <p className="max-w-lg text-lg text-white/75">{t.heroSub}</p>
             <div className="flex flex-wrap gap-3">
-              <Link href={L("/deals")} className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-500 to-pink-500 px-6 py-3 text-base font-bold text-white shadow-[0_10px_30px_-8px_rgba(249,115,22,.7)] transition hover:brightness-110">{t.shopNow}<Arrow size={18} /></Link>
+              <Link href={L("/products")} className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-500 to-pink-500 px-6 py-3 text-base font-bold text-white shadow-[0_10px_30px_-8px_rgba(249,115,22,.7)] transition hover:brightness-110">{t.shopNow}<Arrow size={18} /></Link>
               <Link href={L("/compare")} className="inline-flex items-center gap-2 rounded-2xl border border-white/25 bg-white/10 px-6 py-3 text-base font-semibold backdrop-blur transition hover:bg-white/20"><Scale size={18} />{t.compare}</Link>
             </div>
           </div>
