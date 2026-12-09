@@ -15,13 +15,16 @@ export function convert(amount: number, from: string, to: string, rates: Rates) 
 
 export const CURRENCY_DECIMALS: Record<string, number> = { BHD: 3, KWD: 3, OMR: 3, SAR: 2, AED: 2, QAR: 2, USD: 2, EUR: 2 };
 
-export function formatMoney(amount: number, currency: string, locale = "ar") {
+/** Short English currency labels used across the store (also in Arabic UI), e.g. "BD 6.223". */
+export const CURRENCY_LABEL: Record<string, string> = { BHD: "BD", SAR: "SR", AED: "AED", KWD: "KD", QAR: "QR", OMR: "OMR", USD: "$", EUR: "€", GBP: "£" };
+
+export function formatMoney(amount: number, currency: string, _locale = "ar") {
   const d = CURRENCY_DECIMALS[currency] ?? 2;
-  try {
-    return new Intl.NumberFormat(locale === "ar" ? "ar-BH-u-nu-latn" : "en-US", { style: "currency", currency, minimumFractionDigits: d, maximumFractionDigits: d }).format(amount);
-  } catch {
-    return `${amount.toFixed(d)} ${currency}`;
-  }
+  const n = Math.abs(amount).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const label = CURRENCY_LABEL[currency] ?? currency;
+  const body = label.length === 1 ? `${label}${n}` : `${label} ${n}`;
+  // LTR isolate keeps "BD 6.223" in order inside right-to-left Arabic text.
+  return `\u2066${amount < 0 ? "-" : ""}${body}\u2069`;
 }
 
 /** Apply psychological rounding, e.g. roundTo=0.99 → 12.99 */
