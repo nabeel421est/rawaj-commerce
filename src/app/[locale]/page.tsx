@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Flame, Trophy, TrendingUp, Sparkles, Scale, ShieldCheck, Truck, Headphones, ArrowLeft, ArrowRight, Store } from "lucide-react";
+import { Flame, Trophy, TrendingUp, Sparkles, Scale, ShieldCheck, Truck, Headphones, ArrowLeft, ArrowRight } from "lucide-react";
 import { storeCtx } from "@/lib/store";
 import { listProducts } from "@/lib/listing";
 import { db } from "@/lib/db";
@@ -34,14 +34,12 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const ar = locale === "ar";
   const ctx = await storeCtx(locale);
   const { t, currency, country } = ctx;
-  const [cats, deals, best, trending, fresh, sources] = await Promise.all([
+  const [cats, deals, best, trending, fresh] = await Promise.all([
     db.category.findMany({ where: { parentId: null }, orderBy: { sortOrder: "asc" }, take: 12 }),
     listProducts({ preset: "deals", pageSize: 10 }, currency, locale, country),
     listProducts({ preset: "best", pageSize: 10 }, currency, locale, country),
     listProducts({ preset: "trending", pageSize: 10 }, currency, locale, country),
     listProducts({ preset: "new", pageSize: 10 }, currency, locale, country),
-    // Only suppliers that are really connected (never claim a source that isn't linked).
-    db.supplier.findMany({ where: { isActive: true, status: "CONNECTED", ...(ctx.demoMode ? {} : { isDemo: false }) }, select: { name: true }, orderBy: { name: "asc" }, take: 8 }),
   ]);
   const L = (p: string) => `/${locale}${p}`;
   const Arrow = ar ? ArrowLeft : ArrowRight;
@@ -76,12 +74,6 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
               <Link href={L("/deals")} className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-500 to-pink-500 px-6 py-3 text-base font-bold text-white shadow-[0_10px_30px_-8px_rgba(249,115,22,.7)] transition hover:brightness-110">{t.shopNow}<Arrow size={18} /></Link>
               <Link href={L("/compare")} className="inline-flex items-center gap-2 rounded-2xl border border-white/25 bg-white/10 px-6 py-3 text-base font-semibold backdrop-blur transition hover:bg-white/20"><Scale size={18} />{t.compare}</Link>
             </div>
-            {sources.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-                <span className="inline-flex items-center gap-1 text-white/60"><Store size={14} />{ar ? "مصادر متصلة:" : "Connected sources:"}</span>
-                {sources.map((s) => <span key={s.name} className="rounded-full bg-white/10 px-2.5 py-1 font-semibold ring-1 ring-white/15">{s.name}</span>)}
-              </div>
-            )}
           </div>
           {heroImgs.length >= 3 && (
             <div className="hidden grid-cols-3 gap-3 md:grid">
